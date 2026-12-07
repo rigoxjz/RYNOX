@@ -15,7 +15,7 @@ class AppleMusicTheme {
     'Times New Roman',
   ];
 
-  /// Warm gold used as a second accent in editorial pieces (Apolo = the sun).
+  /// Warm gold used as a second accent in editorial pieces (Rynox = the sun).
   static const Color gold = Color(0xFFE9C46A);
 
   // Dark palette constants (kept for backward compatibility & dark backdrops)

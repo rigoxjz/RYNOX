@@ -7,10 +7,10 @@ import '../../app/apple_music_theme.dart';
 import '../../dao/storage_access_dao.dart';
 
 /// Explains why Rynox needs "All files access" and asks for it. With it,
-/// downloaded songs go to `Música/Apolo` and the local DB / profile backup to
-/// `Documentos/ApoloBackup`, so they survive uninstalling the app.
+/// downloaded songs go to `Música/Rynox` and the local DB / profile backup to
+/// `Documentos/RynoxBackup`, so they survive uninstalling the app.
 class StorageAccessSheet {
-  static const String _snoozeName = 'apolo_storage_prompt_snooze.txt';
+  static const String _snoozeName = 'rynox_storage_prompt_snooze.txt';
   static const Duration _snooze = Duration(days: 3);
 
   /// Shows the prompt if access is missing (and not snoozed). Always resolves
@@ -134,8 +134,8 @@ class _StorageAccessSheetBodyState extends State<_StorageAccessSheetBody> {
               const SizedBox(height: 10),
               const Text(
                 'Rynox necesita el permiso "Acceso a todos los archivos" para '
-                'guardar tus canciones en Música/Apolo y un respaldo de tu '
-                'perfil, foto, listas y configuración en Documentos/ApoloBackup.\n\n'
+                'guardar tus canciones en Música/Rynox y un respaldo de tu '
+                'perfil, foto, listas y configuración en Documentos/RynoxBackup.\n\n'
                 'Así, aunque desinstales la app o instales una versión nueva, '
                 'tu información se recupera automáticamente.',
                 textAlign: TextAlign.center,

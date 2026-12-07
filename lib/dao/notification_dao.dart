@@ -30,14 +30,14 @@ class NotificationTapDto {
   }
 }
 
-/// Native local notifications (`apolo/notifications`, see CommunityNotifier.kt).
+/// Native local notifications (`rynox/notifications`, see CommunityNotifier.kt).
 /// Android only; elsewhere every call is a no-op.
 class NotificationDao {
-  static const MethodChannel _channel = MethodChannel('apolo/notifications');
+  static const MethodChannel _channel = MethodChannel('rynox/notifications');
 
   static void Function(NotificationTapDto tap)? _onTap;
 
-  /// Called when the user taps a notification while Apolo is open.
+  /// Called when the user taps a notification while Rynox is open.
   static set onTap(void Function(NotificationTapDto tap)? handler) {
     _onTap = handler;
     if (!Platform.isAndroid) return;
@@ -92,7 +92,7 @@ class NotificationDao {
     }
   }
 
-  /// Song from the notification that launched Apolo (cold start), if any.
+  /// Song from the notification that launched Rynox (cold start), if any.
   static Future<NotificationTapDto?> takeLaunchPayload() async {
     if (!Platform.isAndroid) return null;
     try {

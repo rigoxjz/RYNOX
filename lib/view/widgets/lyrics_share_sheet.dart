@@ -122,7 +122,7 @@ class _LyricsShareSheetState extends State<LyricsShareSheet> {
       if (bytes == null) throw StateError('No se pudo generar la imagen');
       final dir = await getTemporaryDirectory();
       final file = File(
-        '${dir.path}/apolo_letra_${DateTime.now().millisecondsSinceEpoch}.png',
+        '${dir.path}/rynox_letra_${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
       final box = context.findRenderObject() as RenderBox?;

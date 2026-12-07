@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Builds the Linux release bundle and packages it as dist/apolo_<version>_amd64.deb
-# Install:   sudo apt install ./dist/apolo_<version>_amd64.deb
-# Uninstall: sudo apt remove apolo
+# Builds the Linux release bundle and packages it as dist/rynox_<version>_amd64.deb
+# Install:   sudo apt install ./dist/rynox_<version>_amd64.deb
+# Uninstall: sudo apt remove rynox
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 VERSION="$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9.]+).*/\1/')"
 ARCH="amd64"
-PKG="apolo"
+PKG="rynox"
 STAGE="build/deb/${PKG}_${VERSION}_${ARCH}"
 OUT="dist/${PKG}_${VERSION}_${ARCH}.deb"
 
@@ -16,28 +16,28 @@ echo "==> flutter build linux --release (v${VERSION})"
 flutter build linux --release
 
 BUNDLE="build/linux/x64/release/bundle"
-[ -x "$BUNDLE/apolo" ] || { echo "No se encontró $BUNDLE/apolo"; exit 1; }
+[ -x "$BUNDLE/rynox" ] || { echo "No se encontró $BUNDLE/rynox"; exit 1; }
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/DEBIAN" "$STAGE/opt/apolo" "$STAGE/usr/bin" \
+mkdir -p "$STAGE/DEBIAN" "$STAGE/opt/rynox" "$STAGE/usr/bin" \
          "$STAGE/usr/share/applications" \
          "$STAGE/usr/share/icons/hicolor/512x512/apps" \
          "$STAGE/usr/share/icons/hicolor/scalable/apps"
 
-cp -r "$BUNDLE"/. "$STAGE/opt/apolo/"
-ln -s /opt/apolo/apolo "$STAGE/usr/bin/apolo"
+cp -r "$BUNDLE"/. "$STAGE/opt/rynox/"
+ln -s /opt/rynox/rynox "$STAGE/usr/bin/rynox"
 
-cp iconos-svg/app/icono-app.svg "$STAGE/usr/share/icons/hicolor/scalable/apps/apolo.svg"
+cp iconos-svg/app/icono-app.svg "$STAGE/usr/share/icons/hicolor/scalable/apps/rynox.svg"
 cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \
-   "$STAGE/usr/share/icons/hicolor/512x512/apps/apolo.png"
+   "$STAGE/usr/share/icons/hicolor/512x512/apps/rynox.png"
 
 cat > "$STAGE/usr/share/applications/mx.com.softwarescobedo.apolo.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Apolo
+Name=Rynox
 Comment=Escucha música
-Exec=/opt/apolo/apolo %U
-Icon=apolo
+Exec=/opt/rynox/rynox %U
+Icon=rynox
 Terminal=false
 Categories=Audio;AudioVideo;Player;
 StartupWMClass=mx.com.softwarescobedo.apolo
@@ -48,12 +48,12 @@ cat > "$STAGE/DEBIAN/control" <<EOF
 Package: ${PKG}
 Version: ${VERSION}
 Architecture: ${ARCH}
-Maintainer: Software Escobedo
+Maintainer: Rynox
 Installed-Size: ${SIZE_KB}
 Depends: libgtk-3-0 | libgtk-3-0t64, libmpv2 | libmpv1
 Section: sound
 Priority: optional
-Description: Apolo - reproductor de música
+Description: Rynox - reproductor de música
  Cliente de música para escritorio Linux.
 EOF
 

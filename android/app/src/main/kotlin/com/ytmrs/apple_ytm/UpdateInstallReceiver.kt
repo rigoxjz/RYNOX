@@ -25,7 +25,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                         AppUpdater.pendingConfirmation = confirm
                         activity.runOnUiThread { AppUpdater.showPendingConfirmation(activity) }
                     } else {
-                        // Shown as soon as the user opens Apolo again.
+                        // Shown as soon as the user opens Rynox again.
                         AppUpdater.pendingConfirmation = confirm
                     }
                 }
@@ -38,5 +38,5 @@ class UpdateInstallReceiver : BroadcastReceiver() {
         }
     }
 
-    companion object { private const val TAG = "ApoloUpdater" }
+    companion object { private const val TAG = "RynoxUpdater" }
 }

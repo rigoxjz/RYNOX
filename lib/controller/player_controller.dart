@@ -6,7 +6,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
-import '../dao/apolo_audio_handler.dart';
+import '../dao/rynox_audio_handler.dart';
 import '../dao/art_dao.dart';
 import '../dao/audio_proxy_dao.dart';
 import '../dao/download_dao.dart';
@@ -58,7 +58,7 @@ class ActiveCollectionContext {
 }
 
 class PlayerController extends ChangeNotifier {
-  final ApoloAudioHandler _audioHandler;
+  final RynoxAudioHandler _audioHandler;
   final StreamDao _streamDao;
   final AudioProxyDao _audioProxy;
   final YtmDao _ytmDao;

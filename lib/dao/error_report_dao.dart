@@ -12,7 +12,7 @@ import 'package:path_provider/path_provider.dart';
 class ErrorReportDao {
   ErrorReportDao._();
 
-  static const String _nativeCrashFile = 'apolo_native_crash.txt';
+  static const String _nativeCrashFile = 'rynox_native_crash.txt';
   static bool _installed = false;
 
   static String Function()? userName;

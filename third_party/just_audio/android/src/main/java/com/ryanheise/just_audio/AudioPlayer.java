@@ -227,7 +227,7 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
         enqueuePlaybackEvent();
     }
 
-    // Apolo patch: some devices fail to create the system Equalizer (busy or
+    // Rynox patch: some devices fail to create the system Equalizer (busy or
     // unsupported session). Never let that crash playback; just skip the effect.
     private void createAudioEffects() {
         if (audioSessionId == null || rawAudioEffects == null) return;
@@ -246,7 +246,7 @@ public class AudioPlayer implements MethodCallHandler, Player.Listener, Metadata
         }
     }
 
-    // Apolo patch: returns the effect, retrying its creation once if missing.
+    // Rynox patch: returns the effect, retrying its creation once if missing.
     private AudioEffect effect(String type) {
         AudioEffect e = audioEffectsMap.get(type);
         if (e != null) return e;

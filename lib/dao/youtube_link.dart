@@ -1,4 +1,4 @@
-/// Recognizes YouTube / YouTube Music links shared to Apolo or pasted in
+/// Recognizes YouTube / YouTube Music links shared to Rynox or pasted in
 /// search: a playlist (`list=`) or a single video (`v=`, youtu.be, shorts).
 class YoutubeLink {
   static final RegExp _host = RegExp(

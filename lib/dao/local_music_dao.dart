@@ -7,10 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import '../dto/track_dto.dart';
 
 /// "Música local": the folders the user picked and the songs found in them
-/// (`apolo/local_music`, see LocalMusicScanner.kt). The last scan is cached
+/// (`rynox/local_music`, see LocalMusicScanner.kt). The last scan is cached
 /// in `local_music.json` so the list shows instantly on the next launch.
 class LocalMusicDao {
-  static const MethodChannel _channel = MethodChannel('apolo/local_music');
+  static const MethodChannel _channel = MethodChannel('rynox/local_music');
   static const String _fileName = 'local_music.json';
 
   /// Opens Android's folder picker. Returns the folder's path, or null.

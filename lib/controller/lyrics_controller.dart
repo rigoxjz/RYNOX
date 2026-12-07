@@ -67,7 +67,7 @@ class LyricsController extends ChangeNotifier {
 
   Future<File> _styleFile() async {
     final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/apolo_lyrics_style.txt');
+    return File('${dir.path}/rynox_lyrics_style.txt');
   }
 
   Future<void> _loadDisplayStyle() async {

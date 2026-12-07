@@ -1,4 +1,4 @@
-# Plan de trabajo: Apolo Music para Windows
+# Plan de trabajo: Rynox para Windows
 
 Objetivo: tener un cliente de Windows (`.exe` con instalador) que funcione **por sí solo**, con el mismo código Flutter que la app de Android. Cuando ya funcione, sigue la fase de vincular dispositivos para continuar en la PC lo que suena en el teléfono (sección 6).
 
@@ -30,10 +30,10 @@ Estado actual del código (v0.0.4):
 | Obtener el audio de cada canción | `dao/stream_dao.dart`, `dao/audio_proxy_dao.dart` | Dart puro, debería servir; hay que probar el proxy local |
 | Letras y animaciones | `dao/lyrics_dao.dart`, vistas de letras | **Sirve igual** |
 | Telemetría | `dao/telemetry_dao.dart` | Sirve; ya manda `os` y la versión |
-| **Reproducción de audio** | `just_audio` + `audio_service` (`main.dart`, `apolo_audio_handler.dart`) | `just_audio` **no reproduce en Windows** sin un backend → agregar `just_audio_media_kit` + `media_kit_libs_windows_audio`. `audio_service` no hace nada en Windows → controles del sistema con `smtc_windows` |
-| Volumen | `controller/volume_controller.dart` (canal `apolo/volume`) | Canal solo de Android → **proteger con `Platform.isAndroid`** y usar el volumen del reproductor |
+| **Reproducción de audio** | `just_audio` + `audio_service` (`main.dart`, `rynox_audio_handler.dart`) | `just_audio` **no reproduce en Windows** sin un backend → agregar `just_audio_media_kit` + `media_kit_libs_windows_audio`. `audio_service` no hace nada en Windows → controles del sistema con `smtc_windows` |
+| Volumen | `controller/volume_controller.dart` (canal `rynox/volume`) | Canal solo de Android → **proteger con `Platform.isAndroid`** y usar el volumen del reproductor |
 | Permiso de almacenamiento | `dao/storage_access_dao.dart` | Ya devuelve `true` fuera de Android ✅ |
-| Carpetas de música y respaldo | `dao/download_dao.dart`, `dao/backup_dao.dart` | Rutas `/storage/emulated/0/...` solo Android → en Windows: `Música\Apolo` y `Documentos\ApoloBackup` del usuario |
+| Carpetas de música y respaldo | `dao/download_dao.dart`, `dao/backup_dao.dart` | Rutas `/storage/emulated/0/...` solo Android → en Windows: `Música\Rynox` y `Documentos\RynoxBackup` del usuario |
 | Widget de inicio | `dao/home_widget_dao.dart` | Ya se salta fuera de Android ✅ |
 | Auto-actualización | `dao/update_dao.dart`, `AppUpdater.kt` | Solo Android → versión Windows: descargar el instalador `.exe`, verificar SHA-256 y ejecutarlo (fase 4) |
 | Versión mostrada | `UpdateDao._fallbackVersion` | En Windows no hay canal `versionInfo` → leerla con `package_info_plus` |
@@ -46,7 +46,7 @@ Estado actual del código (v0.0.4):
 
 ### Fase 0: preparar el proyecto (en Linux)
 - [ ] `flutter create --platforms=linux,windows .` (genera `linux/` y `windows/` sin tocar `lib/`).
-- [ ] Configurar nombre, ícono (`windows/runner/resources/app_icon.ico`) y título de ventana "Apolo Music".
+- [ ] Configurar nombre, ícono (`windows/runner/resources/app_icon.ico`) y título de ventana "Rynox".
 - [ ] Revisar `pubspec.yaml`: agregar `just_audio_media_kit`, `media_kit_libs_windows_audio`, `media_kit_libs_linux`, `package_info_plus`, `window_manager`.
 - [ ] Que `flutter run -d linux` abra la app sin errores (aunque falte el audio).
 
@@ -61,7 +61,7 @@ Estado actual del código (v0.0.4):
 
 ### Fase 2: compilar el `.exe` en GitHub Actions
 - [ ] Job `build-windows` en `.github/workflows/` con `windows-latest`: `flutter build windows --release`.
-- [ ] Empaquetar con **Inno Setup** → `apolo-music-setup-vX.Y.Z.exe`, instalando en `%LOCALAPPDATA%\Programs\Apolo Music` (no pide administrador).
+- [ ] Empaquetar con **Inno Setup** → `rynox-music-setup-vX.Y.Z.exe`, instalando en `%LOCALAPPDATA%\Programs\Rynox` (no pide administrador).
 - [ ] Subir el instalador como archivo del workflow (y luego al release).
 - [ ] Probar en Windows real o en máquina virtual.
 

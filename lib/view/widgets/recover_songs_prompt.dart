@@ -11,7 +11,7 @@ import '../../controller/download_controller.dart';
 /// files are gone (e.g. after reinstalling the app). Re-downloads run in the
 /// background with progress in Settings. Snoozed 3 days when dismissed.
 class RecoverSongsPrompt {
-  static const String _snoozeName = 'apolo_recover_prompt_snooze.txt';
+  static const String _snoozeName = 'rynox_recover_prompt_snooze.txt';
   static const Duration _snooze = Duration(days: 3);
 
   static Future<void> maybeShow(

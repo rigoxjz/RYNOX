@@ -7,12 +7,12 @@ import '../dto/track_dto.dart';
 import 'client_id_dao.dart';
 import 'update_dao.dart';
 
-/// Community lyrics on Software Escobedo's server (`apolo_letras.php`,
+/// Community lyrics on Rynox's server (`apolo_letras.php`,
 /// moderated in admin.php?seccion=letras_apolo).
 class CommunityLyricsDao {
   static const String endpointUrl =
       'https://softwarescobedo.com.mx/api_validacion/apolo_letras.php';
-  static const String _apiKey = 'APOLO_MUSIC_2026_TEL_#5E2B9D4A7C1F';
+  static const String _apiKey = 'RYNOX_MUSIC_2026_TEL_#5E2B9D4A7C1F';
 
   final http.Client _http;
   CommunityLyricsDao({http.Client? client}) : _http = client ?? http.Client();

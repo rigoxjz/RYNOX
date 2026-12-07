@@ -64,7 +64,7 @@ android {
             if (!keystorePropertiesFile.exists() && buildingRelease) {
                 throw GradleException(
                     "Falta android/key.properties: no se puede firmar el release " +
-                    "con la llave oficial de Apolo."
+                    "con la llave oficial de Rynox."
                 )
             }
             signingConfig = if (keystorePropertiesFile.exists()) {

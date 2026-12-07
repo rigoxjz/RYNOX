@@ -66,7 +66,7 @@ class DownloadDao {
       try {
         final ext = await getExternalStorageDirectory();
         if (ext != null) {
-          candidates.add(Directory('${ext.path}/ApoloMusic/$_profileId/downloads'));
+          candidates.add(Directory('${ext.path}/RynoxMusic/$_profileId/downloads'));
         }
       } catch (_) {}
     }
@@ -120,7 +120,7 @@ class DownloadDao {
         final dl = Directory('${profile.path}/downloads');
         if (!await dl.exists()) continue;
         await for (final f in dl.list(recursive: true, followLinks: false)) {
-          if (f is File && !f.path.endsWith('.apolo_write_probe')) files.add(f);
+          if (f is File && !f.path.endsWith('.rynox_write_probe')) files.add(f);
         }
       }
     }
@@ -427,7 +427,7 @@ class DownloadDao {
     return missing.values.toList();
   }
 
-  /// Scans all known storage/backup paths from previous Apolo versions and
+  /// Scans all known storage/backup paths from previous Rynox versions and
   /// imports any downloaded songs, covers, and lyrics missing from the
   /// current profile's library. Returns the number of newly imported tracks.
   Future<int> importFromOtherVersions() async {
@@ -435,12 +435,12 @@ class DownloadDao {
     final appDir = await getApplicationDocumentsDirectory();
     final candidateDirs = <String>[
       if (Platform.isAndroid) ...[
-        '/storage/emulated/0/Music/Apolo',
-        '/storage/emulated/0/Download/ApoloMusic',
-        '/storage/emulated/0/Documents/ApoloMusic',
-        '/storage/emulated/0/Documents/ApoloBackup',
-        '/storage/emulated/0/Documents/ApoloBackup/ytm_profiles',
-        '/storage/emulated/0/Android/data/mx.com.softwarescobedo.apolo/files/ApoloMusic',
+        '/storage/emulated/0/Music/Rynox',
+        '/storage/emulated/0/Download/RynoxMusic',
+        '/storage/emulated/0/Documents/RynoxMusic',
+        '/storage/emulated/0/Documents/RynoxBackup',
+        '/storage/emulated/0/Documents/RynoxBackup/ytm_profiles',
+        '/storage/emulated/0/Android/data/mx.com.softwarescobedo.apolo/files/RynoxMusic',
       ],
       '${appDir.path}/ytm_profiles',
     ];
@@ -449,9 +449,9 @@ class DownloadDao {
       try {
         final ext = await getExternalStorageDirectory();
         if (ext != null) {
-          candidateDirs.add('${ext.path}/ApoloMusic');
-          candidateDirs.add('${ext.path}/ApoloBackup');
-          candidateDirs.add('${ext.path}/ApoloBackup/ytm_profiles');
+          candidateDirs.add('${ext.path}/RynoxMusic');
+          candidateDirs.add('${ext.path}/RynoxBackup');
+          candidateDirs.add('${ext.path}/RynoxBackup/ytm_profiles');
         }
       } catch (_) {}
     }
@@ -590,7 +590,7 @@ class DownloadDao {
             '${_rootDir!.path}/audio/$fileName',
             '$legacyDownloads/audio/$fileName',
             if (Platform.isAndroid)
-              '/storage/emulated/0/Music/Apolo/$_profileId/downloads/audio/$fileName',
+              '/storage/emulated/0/Music/Rynox/$_profileId/downloads/audio/$fileName',
           ]) {
             if (File(candidate).existsSync()) {
               audioPath = candidate;
@@ -606,7 +606,7 @@ class DownloadDao {
             '${_rootDir!.path}/covers/$fileName',
             '$legacyDownloads/covers/$fileName',
             if (Platform.isAndroid)
-              '/storage/emulated/0/Music/Apolo/$_profileId/downloads/covers/$fileName',
+              '/storage/emulated/0/Music/Rynox/$_profileId/downloads/covers/$fileName',
           ]) {
             if (File(candidate).existsSync()) {
               coverPath = candidate;

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Connection state from Android's ConnectivityManager (`apolo/network`).
+/// Connection state from Android's ConnectivityManager (`rynox/network`).
 class NetworkStatus {
   final bool connected;
 
@@ -15,7 +15,7 @@ class NetworkStatus {
 }
 
 class NetworkDao {
-  static const MethodChannel _channel = MethodChannel('apolo/network');
+  static const MethodChannel _channel = MethodChannel('rynox/network');
 
   /// Never throws; when unknown it reports "online, Wi-Fi" (old behavior).
   static Future<NetworkStatus> status() async {

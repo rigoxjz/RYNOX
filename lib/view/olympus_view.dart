@@ -284,7 +284,7 @@ class _OlympusViewState extends State<OlympusView>
                 opacity: _window(_T.title, null, fade: 1.4),
                 child: Column(
                   children: [
-                    _ApoloTitle(progress: _p(_T.title, 2.4)),
+                    _RynoxTitle(progress: _p(_T.title, 2.4)),
                     const SizedBox(height: 6),
                     Opacity(
                       opacity: _window(_T.title + 1.3, null),
@@ -386,7 +386,7 @@ class _OlympusViewState extends State<OlympusView>
                         const SizedBox(width: 8),
                         const Flexible(
                           child: Text(
-                            'Rynox · Ing. Rigo Jimenez',
+                            'Rynox · Ing. Rigo Jiménez',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
@@ -478,11 +478,11 @@ class _OlympusViewState extends State<OlympusView>
   }
 }
 
-/// "APOLO" in gold, letters opening out from tight to wide spacing.
-class _ApoloTitle extends StatelessWidget {
+/// "RYNOX" in gold, letters opening out from tight to wide spacing.
+class _RynoxTitle extends StatelessWidget {
   final double progress;
 
-  const _ApoloTitle({required this.progress});
+  const _RynoxTitle({required this.progress});
 
   @override
   Widget build(BuildContext context) {
@@ -493,7 +493,7 @@ class _ApoloTitle extends StatelessWidget {
         colors: [Color(0xFFFFF4C4), Color(0xFFFFC94D), Color(0xFFB8860B)],
       ).createShader(r),
       child: Text(
-        'APOLO',
+        'RYNOX',
         style: TextStyle(
           fontSize: 56,
           fontWeight: FontWeight.w700,

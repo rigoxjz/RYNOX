@@ -12,7 +12,7 @@ import 'feedback_view.dart';
 import 'olympus_view.dart';
 
 /// iOS / Apple Music-style "Información" screen for Rynox
-/// (desarrollado por Ing. Rigo Jimenez).
+/// (desarrollado por Ing. Rigo Jiménez).
 class AboutView extends StatefulWidget {
   /// For the hidden "El despertar de Rynox" (7 taps on the logo).
   final PlayerController? player;
@@ -163,7 +163,7 @@ class _AboutViewState extends State<AboutView> {
                   scale: 1 + (_logoTaps.clamp(0, 6)) * 0.025,
                   duration: const Duration(milliseconds: 160),
                   curve: Curves.easeOutBack,
-                  child: const _ApoloLogoBadge(),
+                  child: const _RynoxLogoBadge(),
                 ),
               ),
               AnimatedSize(
@@ -380,7 +380,7 @@ class _AboutViewState extends State<AboutView> {
                   ),
                 ),
                 title: Text(
-                  'Ing. Rigo Jimenez',
+                  'Ing. Rigo Jiménez',
                   style: TextStyle(
                     color: primary,
                     fontSize: 16,
@@ -425,7 +425,7 @@ class _AboutViewState extends State<AboutView> {
             child: Column(
               children: [
                 Text(
-                  '© 2026 Ing. Rigo Jimenez',
+                  '© 2026 Ing. Rigo Jiménez',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: secondary,
@@ -449,8 +449,8 @@ class _AboutViewState extends State<AboutView> {
 }
 
 /// Official Rynox app icon badge using `iconos-svg/app/icono-app.svg`.
-class _ApoloLogoBadge extends StatelessWidget {
-  const _ApoloLogoBadge();
+class _RynoxLogoBadge extends StatelessWidget {
+  const _RynoxLogoBadge();
 
   @override
   Widget build(BuildContext context) {

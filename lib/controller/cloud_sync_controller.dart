@@ -23,7 +23,7 @@ class CloudSyncController extends ChangeNotifier {
   CloudSyncController._();
   static final CloudSyncController instance = CloudSyncController._();
 
-  static const String _sessionFile = 'apolo_cloud_session.json';
+  static const String _sessionFile = 'rynox_cloud_session.json';
   static const List<String> _kinds = ['profile', 'playlists', 'history'];
   static const int _maxHistory = 150;
 

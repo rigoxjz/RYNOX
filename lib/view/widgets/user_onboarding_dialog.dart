@@ -13,7 +13,7 @@ import '../../dao/backup_dao.dart';
 /// avatar photo is optional. Informs the user that the name (and the photo, if
 /// added) stay on the device (cloud backup only when signed in).
 class UserOnboardingDialog {
-  static const String _flagName = 'apolo_user_setup.flag';
+  static const String _flagName = 'rynox_user_setup.flag';
 
   /// The setup is asked only once per install (or once ever, when a backup is
   /// restored). It counts as done if EITHER the completion flag exists OR the

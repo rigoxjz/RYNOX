@@ -16,7 +16,7 @@ import io.flutter.plugin.common.MethodChannel
  * Progress notifications for song downloads and app updates.
  *
  * Song downloads run inside [DownloadService], a short-lived foreground
- * service (type dataSync) that only exists so Android keeps Apolo alive while
+ * service (type dataSync) that only exists so Android keeps Rynox alive while
  * the Dart side downloads: the notification it shows is the progress bar.
  * App updates use a plain notification (they take a few seconds).
  */
@@ -27,7 +27,7 @@ object ProgressNotifier {
     const val DONE_ID = 7303
     const val ACTION_CANCEL = "mx.com.softwarescobedo.apolo.CANCEL_DOWNLOADS"
 
-    /** Dart side (`apolo/progress`), used for the "Detener" button. */
+    /** Dart side (`rynox/progress`), used for the "Detener" button. */
     @Volatile var channel: MethodChannel? = null
 
     @Volatile var lastDownload: Notification? = null
@@ -77,7 +77,7 @@ object ProgressNotifier {
         cancellable: Boolean
     ): Notification {
         val b = builder(context)
-            .setSmallIcon(R.drawable.ic_stat_apolo)
+            .setSmallIcon(R.drawable.ic_stat_rynox)
             .setColor(0xFFFA243C.toInt())
             .setContentTitle(title)
             .setContentText(text)
@@ -148,7 +148,7 @@ object ProgressNotifier {
         nm(context).cancel(DOWNLOAD_ID)
         if (title.isNullOrEmpty()) return
         val n = builder(context)
-            .setSmallIcon(R.drawable.ic_stat_apolo)
+            .setSmallIcon(R.drawable.ic_stat_rynox)
             .setColor(0xFFFA243C.toInt())
             .setContentTitle(title)
             .setContentText(text ?: "")
@@ -173,7 +173,7 @@ object ProgressNotifier {
     }
 }
 
-/** Keeps Apolo's process alive while songs download (see [ProgressNotifier]). */
+/** Keeps Rynox's process alive while songs download (see [ProgressNotifier]). */
 class DownloadService : Service() {
     companion object {
         @Volatile var running = false

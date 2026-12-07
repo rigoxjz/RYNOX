@@ -16,7 +16,7 @@ enum CanvasMode {
   const CanvasMode(this.label);
 }
 
-/// Playback preferences (`apolo_playback.json`, included in the backup).
+/// Playback preferences (`rynox_playback.json`, included in the backup).
 class PlaybackSettings {
   /// Fade between songs, in seconds (0 = off).
   final int crossfadeSeconds;
@@ -90,7 +90,7 @@ class PlaybackSettings {
 }
 
 class PlaybackSettingsDao {
-  static const String fileName = 'apolo_playback.json';
+  static const String fileName = 'rynox_playback.json';
 
   static Future<File> _file() async {
     final dir = await getApplicationDocumentsDirectory();

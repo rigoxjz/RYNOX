@@ -56,7 +56,7 @@
             </intent-filter>
         </service>
 
-        <!-- "Compartir → Apolo" from TikTok (finds the song of the video) -->
+        <!-- "Compartir → Rynox" from TikTok (finds the song of the video) -->
         <activity
             android:name=".ShareReceiverActivity"
             android:exported="true"
@@ -71,7 +71,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Keeps Apolo alive while songs download (progress notification) -->
+        <!-- Keeps Rynox alive while songs download (progress notification) -->
         <service
             android:name=".DownloadService"
             android:foregroundServiceType="dataSync"
@@ -88,7 +88,7 @@
 
         <!-- Home-screen Now Playing widget -->
         <receiver
-            android:name=".ApoloWidgetProvider"
+            android:name=".RynoxWidgetProvider"
             android:exported="false"
             android:label="Rynox">
             <intent-filter>
@@ -96,7 +96,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/apolo_widget_info" />
+                android:resource="@xml/rynox_widget_info" />
         </receiver>
 
         <!-- Self-update: PackageInstaller session results + "updated" notification -->

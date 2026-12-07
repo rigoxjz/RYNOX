@@ -13,14 +13,14 @@ import '../controller/profile_controller.dart';
 import '../dto/track_dto.dart';
 import 'update_dao.dart';
 
-/// Anonymous, lightweight telemetry client for Apolo Music.
-/// Sends periodic usage & playback duration heartbeats to Software Escobedo's
+/// Anonymous, lightweight telemetry client for Rynox.
+/// Sends periodic usage & playback duration heartbeats to Rynox's
 /// API-Validador (`telemetria_apolo.php`), which resolves approximate location
 /// from the public connection IP. Never blocks playback or fails visibly offline.
 class TelemetryDao {
   static const String endpointUrl =
       'https://softwarescobedo.com.mx/api_validacion/telemetria_apolo.php';
-  static const String _apiKey = 'APOLO_MUSIC_2026_TEL_#5E2B9D4A7C1F';
+  static const String _apiKey = 'RYNOX_MUSIC_2026_TEL_#5E2B9D4A7C1F';
 
   final http.Client _http;
   final PlayerController _player;
@@ -225,7 +225,7 @@ class TelemetryDao {
   static Future<String> loadOrCreateClientId() async {
     try {
       final appDir = await getApplicationDocumentsDirectory();
-      final f = File('${appDir.path}/apolo_client_id.txt');
+      final f = File('${appDir.path}/rynox_client_id.txt');
       if (await f.exists()) {
         final existing = (await f.readAsString()).trim();
         if (existing.length >= 8) return existing;

@@ -161,7 +161,7 @@ class EqualizerController extends ChangeNotifier {
 
   Future<File> _file() async {
     final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/apolo_equalizer.json');
+    return File('${dir.path}/rynox_equalizer.json');
   }
 
   Future<void> _load() async {

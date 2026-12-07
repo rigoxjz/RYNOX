@@ -6,10 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-/// Keeps the Android home-screen widget (ApoloWidgetProvider) in sync with
+/// Keeps the Android home-screen widget (RynoxWidgetProvider) in sync with
 /// the audio handler: title, artist, play/pause state and artwork.
 class HomeWidgetDao {
-  static const MethodChannel _channel = MethodChannel('apolo/widget');
+  static const MethodChannel _channel = MethodChannel('rynox/widget');
 
   final BaseAudioHandler _handler;
   final List<StreamSubscription<dynamic>> _subs = [];

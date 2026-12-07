@@ -30,7 +30,7 @@ class TikTokMusicDto {
   });
 }
 
-/// What Apolo found for a shared link.
+/// What Rynox found for a shared link.
 class LinkSongResultDto {
   final TikTokMusicDto music;
 

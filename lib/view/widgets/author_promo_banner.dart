@@ -5,7 +5,7 @@ import '../../dto/track_dto.dart';
 import 'artwork_image.dart';
 
 /// Large Apple Music-style modal popup recommending a random song from the
-/// Apolo Music author's YouTube channel (`@hadesmmiii-y9r`).
+/// Rynox author's YouTube channel (`@hadesmmiii-y9r`).
 class AuthorPromoModal extends StatelessWidget {
   final TrackDto track;
   final VoidCallback onPlay;
@@ -80,7 +80,7 @@ class AuthorPromoModal extends StatelessWidget {
                         ),
                         SizedBox(width: 5),
                         Text(
-                          'Autor de la app Apolo Music',
+                          'Autor de la app Rynox',
                           style: TextStyle(
                             color: AppleMusicTheme.accent,
                             fontSize: 11.5,

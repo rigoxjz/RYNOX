@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../dto/profile_dto.dart';
 import 'backup_dao.dart';
 
-/// Persists local Apolo user profiles (`profiles.json`) and manages the
+/// Persists local Rynox user profiles (`profiles.json`) and manages the
 /// active profile ID. Automatically migrates legacy `ytm_downloads/` into
 /// the initial profile so previously saved downloads are preserved.
 class ProfileDao {

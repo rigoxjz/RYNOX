@@ -43,7 +43,7 @@ enum LyricsDisplayStyle {
 
 enum LyricsProvider {
   custom('custom-user', 'Letra propia'),
-  community('apolo-community', 'Comunidad Rynox'),
+  community('rynox-community', 'Comunidad Rynox'),
   unisonRich('unison-richsynced', 'Unison (Sílaba)'),
   unisonWord('unison-wordsynced', 'Unison (Palabra)'),
   unisonSynced('unison-synced', 'Unison (Línea)'),
@@ -246,7 +246,7 @@ class LyricsExtrasDto {
   });
 }
 
-/// Lyrics uploaded by an Rynox user (apolo_letras.php). Shown only for songs
+/// Lyrics uploaded by a Rynox user (apolo_letras.php). Shown only for songs
 /// that have no lyrics from any other source.
 class CommunityLyricsDto {
   final int id;

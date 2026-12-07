@@ -1,6 +1,6 @@
 import 'track_dto.dart';
 
-/// Local user-created playlist scoped to a single Apolo profile.
+/// Local user-created playlist scoped to a single Rynox profile.
 class LocalPlaylistDto {
   final String id;
   final String name;

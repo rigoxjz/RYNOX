@@ -2,16 +2,16 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
-/// Which device family Apolo is running on, used to pick the interface style.
+/// Which device family Rynox is running on, used to pick the interface style.
 enum UiPlatform { android, ios, linux, windows10, windows11, macos, other }
 
 /// Central helper deciding between the phone interface (tabs at the bottom,
 /// full-screen player) and the desktop interface (sidebar, player bar,
 /// keyboard shortcuts).
 ///
-/// For testing either layout on any machine, set the `APOLO_UI` environment
+/// For testing either layout on any machine, set the `RYNOX_UI` environment
 /// variable to `mobile` or `desktop`:
-///   APOLO_UI=mobile apolo
+///   RYNOX_UI=mobile rynox
 class PlatformUi {
   PlatformUi._();
 
@@ -32,7 +32,7 @@ class PlatformUi {
   static bool get isMobile => !isDesktop;
 
   static String? get _override {
-    final v = Platform.environment['APOLO_UI']?.trim().toLowerCase();
+    final v = Platform.environment['RYNOX_UI']?.trim().toLowerCase();
     return (v == 'mobile' || v == 'desktop') ? v : null;
   }
 

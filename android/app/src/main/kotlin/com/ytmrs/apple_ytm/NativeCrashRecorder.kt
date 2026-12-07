@@ -11,11 +11,11 @@ import java.util.Locale
 
 /**
  * Records native (Kotlin/Java) crashes that close the app. Dart can't catch
- * these, so the stack trace is written to filesDir/apolo_native_crash.txt and
- * the Dart ErrorReportDao sends it to the server the next time Apolo opens.
+ * these, so the stack trace is written to filesDir/rynox_native_crash.txt and
+ * the Dart ErrorReportDao sends it to the server the next time Rynox opens.
  */
 object NativeCrashRecorder {
-    const val FILE_NAME = "apolo_native_crash.txt"
+    const val FILE_NAME = "rynox_native_crash.txt"
     @Volatile private var installed = false
 
     fun install(context: Context) {

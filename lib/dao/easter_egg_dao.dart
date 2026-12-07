@@ -6,12 +6,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'backup_dao.dart';
 
-/// Hidden extras: whether Apolo's Olympus (7 taps on the logo) was already
-/// discovered. Saved in `apolo_easter_eggs.json` (part of the backup).
+/// Hidden extras: whether Rynox's Olympus (7 taps on the logo) was already
+/// discovered. Saved in `rynox_easter_eggs.json` (part of the backup).
 class EasterEggDao {
   EasterEggDao._();
 
-  static const String fileName = 'apolo_easter_eggs.json';
+  static const String fileName = 'rynox_easter_eggs.json';
 
   /// Times the Olympus animation was opened.
   static int olympusVisits = 0;

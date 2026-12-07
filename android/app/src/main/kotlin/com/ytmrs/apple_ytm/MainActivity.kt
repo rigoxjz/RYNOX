@@ -127,7 +127,7 @@ class MainActivity : AudioServiceActivity() {
         // Home-screen widget state (title, artist, playing, artwork path).
         MethodChannel(messenger, WIDGET_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "update") {
-                ApoloWidgetProvider.save(
+                RynoxWidgetProvider.save(
                     applicationContext,
                     call.argument<String>("title"),
                     call.argument<String>("artist"),
@@ -223,7 +223,7 @@ class MainActivity : AudioServiceActivity() {
             }
         }
 
-        // Links shared to Apolo (TikTok "Compartir" → Apolo).
+        // Links shared to Rynox (TikTok "Compartir" → Rynox).
         shareChannel = MethodChannel(messenger, SHARE_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "takeSharedText") {
@@ -331,7 +331,7 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    /** Text shared to Apolo via ACTION_SEND, or null. Clears it from [intent]. */
+    /** Text shared to Rynox via ACTION_SEND, or null. Clears it from [intent]. */
     private fun takeSharedText(intent: Intent?): String? {
         if (intent?.action != Intent.ACTION_SEND) return null
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -373,11 +373,11 @@ class MainActivity : AudioServiceActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // Notification tapped while Apolo was already open.
+        // Notification tapped while Rynox was already open.
         CommunityNotifier.takePayload(intent)?.let {
             notificationsChannel?.invokeMethod("onTap", it)
         }
-        // Link shared while Apolo was already open.
+        // Link shared while Rynox was already open.
         takeSharedText(intent)?.let { shareChannel?.invokeMethod("onShared", it) }
     }
 
@@ -416,18 +416,18 @@ class MainActivity : AudioServiceActivity() {
     }
 
     companion object {
-        private const val NETWORK_CHANNEL = "apolo/network"
-        private const val VOLUME_CHANNEL = "apolo/volume"
-        private const val STORAGE_CHANNEL = "apolo/storage"
-        private const val UPDATER_CHANNEL = "apolo/updater"
-        private const val WIDGET_CHANNEL = "apolo/widget"
-        private const val NOTIFICATIONS_CHANNEL = "apolo/notifications"
-        private const val PROGRESS_CHANNEL = "apolo/progress"
-        private const val LOCAL_MUSIC_CHANNEL = "apolo/local_music"
-        private const val SHARE_CHANNEL = "apolo/share"
+        private const val NETWORK_CHANNEL = "rynox/network"
+        private const val VOLUME_CHANNEL = "rynox/volume"
+        private const val STORAGE_CHANNEL = "rynox/storage"
+        private const val UPDATER_CHANNEL = "rynox/updater"
+        private const val WIDGET_CHANNEL = "rynox/widget"
+        private const val NOTIFICATIONS_CHANNEL = "rynox/notifications"
+        private const val PROGRESS_CHANNEL = "rynox/progress"
+        private const val LOCAL_MUSIC_CHANNEL = "rynox/local_music"
+        private const val SHARE_CHANNEL = "rynox/share"
         private const val STORAGE_REQUEST_CODE = 4711
         private const val FOLDER_REQUEST_CODE = 4713
-        private const val VOLUME_EVENTS_CHANNEL = "apolo/volume_events"
+        private const val VOLUME_EVENTS_CHANNEL = "rynox/volume_events"
         private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
         private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
     }

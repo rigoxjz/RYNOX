@@ -36,8 +36,8 @@ class PackageReplacedReceiver : BroadcastReceiver() {
             android.app.Notification.Builder(context)
         }
         val notification = builder
-            .setSmallIcon(R.drawable.ic_stat_apolo)
-            .setContentTitle("Apolo se actualizó" + (version?.let { " a v$it" } ?: ""))
+            .setSmallIcon(R.drawable.ic_stat_rynox)
+            .setContentTitle("Rynox se actualizó" + (version?.let { " a v$it" } ?: ""))
             .setContentText("Toca para abrir la nueva versión.")
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -50,7 +50,7 @@ class PackageReplacedReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        private const val CHANNEL = "apolo_updates"
+        private const val CHANNEL = "rynox_updates"
         private const val NOTIFICATION_ID = 7342
     }
 }

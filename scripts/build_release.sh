@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Apolo release APK signed so that EVERY existing install can update
+# Builds the Rynox release APK signed so that EVERY existing install can update
 # in place, without uninstalling:
 #   - v0.0.1 was signed with the Android *debug* key (legacy key).
 #   - v0.0.2 / v0.0.3 were signed with a key whose password was lost
@@ -49,7 +49,7 @@ cert_sha() { # keystore storepass alias
 
 GOT="$(cert_sha "$KS" "$STORE_PASS" "$KEY_ALIAS")" \
   || die "No se pudo abrir $KS (¿contraseña o alias incorrectos?)"
-[[ "$GOT" == "$OFFICIAL_SHA256" ]] || die "El keystore $KS NO es la llave oficial de Apolo.
+[[ "$GOT" == "$OFFICIAL_SHA256" ]] || die "El keystore $KS NO es la llave oficial de Rynox.
   esperado: $OFFICIAL_SHA256
   obtenido: $GOT
 Firmar con otra llave rompe las actualizaciones. Corrige android/key.properties."
@@ -71,7 +71,7 @@ flutter build apk --release
 VERSION="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
 IN="$ROOT/build/app/outputs/flutter-apk/app-release.apk"
 mkdir -p "$ROOT/dist"
-OUT="$ROOT/dist/apolo-music-v$VERSION.apk"
+OUT="$ROOT/dist/rynox-music-v$VERSION.apk"
 
 echo "==> Firmando con rotación de llave"
 "$APKSIGNER" sign "${LEGACY_SIGNER[@]}" --next-signer "${OFFICIAL_SIGNER[@]}" \

@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Progress bars in the notification shade (`apolo/progress`, see
+/// Progress bars in the notification shade (`rynox/progress`, see
 /// ProgressNotifier.kt): song downloads (kept alive by a foreground service)
 /// and app updates. Android only; elsewhere every call is a no-op.
 class ProgressNotificationDao {
-  static const MethodChannel _channel = MethodChannel('apolo/progress');
+  static const MethodChannel _channel = MethodChannel('rynox/progress');
 
   /// "Detener" tapped on the download notification.
   static set onCancelDownloads(void Function()? handler) {

@@ -33,7 +33,7 @@ class TasteDao {
   /// The picker asks for at least this many artists.
   static const int minArtists = 10;
 
-  static const String _flagName = 'apolo_taste_setup.flag';
+  static const String _flagName = 'rynox_taste_setup.flag';
 
   static const List<TasteGenreDto> genres = [
     TasteGenreDto(

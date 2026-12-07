@@ -1,4 +1,4 @@
--- Apolo Music · respaldo en la nube (Supabase)
+-- Rynox · respaldo en la nube (Supabase)
 -- Pega TODO este archivo en Supabase → SQL Editor → Run.
 --
 -- Una sola tabla guarda, por usuario, tres "bloques" de datos:

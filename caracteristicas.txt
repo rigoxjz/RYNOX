@@ -1,4 +1,4 @@
-APOLO MUSIC - VERSION 0.0.6
+RYNOX MUSIC - VERSION 0.0.6
 Correcciones y mejoras
 ===============================
 
@@ -6,12 +6,12 @@ REPRODUCCION
 ------------
 - Corregido: con el celular bloqueado, al terminar una canción ya no empezaba
   la siguiente hasta que tocabas play. Ahora la playlist sigue sola.
-- Si una canción no se puede reproducir mientras la playlist avanza sola, Apolo
+- Si una canción no se puede reproducir mientras la playlist avanza sola, Rynox
   pasa a la siguiente en lugar de detenerse.
 - Menos errores de "confirma que no eres un bot": si YouTube rechaza una
-  canción, Apolo la intenta por otra vía automáticamente.
+  canción, Rynox la intenta por otra vía automáticamente.
 - Si una canción descargada está dañada, se reproduce en línea.
-- Si una canción falla al cargar, Apolo reintenta con otra fuente de audio
+- Si una canción falla al cargar, Rynox reintenta con otra fuente de audio
   antes de mostrar el error.
 
 LETRAS DE LA COMUNIDAD
@@ -24,13 +24,13 @@ LETRAS DE LA COMUNIDAD
 
 IMPORTAR DE SPOTIFY (BETA)
 --------------------------
-- En Biblioteca: pega el enlace de una playlist pública de Spotify y Apolo
+- En Biblioteca: pega el enlace de una playlist pública de Spotify y Rynox
   busca cada canción y la guarda como playlist en tu Biblioteca.
 - Puedes revisar las canciones dudosas, cambiarlas o quitarlas antes de
   guardar. Si importas la misma playlist otra vez, se actualiza.
 
 
-APOLO MUSIC - VERSION 0.0.5
+RYNOX MUSIC - VERSION 0.0.5
 Lista de mejoras y correcciones
 ===============================
 
@@ -74,10 +74,10 @@ LETRAS
   compartir. Elige hasta 5 versos y uno de tres estilos (Aurora, Editorial,
   Vinilo). Se comparte como imagen lista para estados e historias.
 - Letras de la comunidad: si una canción no tiene letra en ningún lado, aparece
-  la que subió otro usuario de Apolo, con su nombre y foto de perfil.
+  la que subió otro usuario de Rynox, con su nombre y foto de perfil.
 - Puedes votar a favor o en contra de las letras de la comunidad.
 - Puedes compartir tu propia letra con la comunidad al guardarla en el editor.
-  Queda pendiente de revisión (solo tú la ves) hasta que el equipo de Apolo la
+  Queda pendiente de revisión (solo tú la ves) hasta que el equipo de Rynox la
   aprueba. Si no se aprueba, verás el motivo.
 - Las letras con muchos votos en contra se retiran para revisarse otra vez.
 
@@ -111,5 +111,5 @@ CORRECCIONES
 - Ajustes, "Acerca de" y la telemetría mostraban la versión 0.0.2; ahora
   muestran la versión real instalada.
 - La telemetría ahora reporta el modelo real del teléfono.
-- El logotipo de Apolo en las imágenes de letra ahora se ve claro sobre
+- El logotipo de Rynox en las imágenes de letra ahora se ve claro sobre
   cualquier portada.

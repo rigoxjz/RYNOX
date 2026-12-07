@@ -18,7 +18,7 @@ import 'controller/player_controller.dart';
 import 'controller/playlist_controller.dart';
 import 'controller/profile_controller.dart';
 import 'controller/search_controller.dart';
-import 'dao/apolo_audio_handler.dart';
+import 'dao/rynox_audio_handler.dart';
 import 'dao/art_dao.dart';
 import 'dao/audio_proxy_dao.dart';
 import 'dao/backup_dao.dart';
@@ -36,7 +36,7 @@ import 'dao/update_dao.dart';
 import 'dao/ytm_dao.dart';
 import 'view/root_shell.dart';
 
-late final ApoloAudioHandler _globalAudioHandler;
+late final RynoxAudioHandler _globalAudioHandler;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,20 +49,20 @@ Future<void> main() async {
   // audio_service only has Android/iOS/macOS/web backends; on desktop the
   // handler is used directly (no system notification).
   if (!(Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
-    _globalAudioHandler = ApoloAudioHandler();
+    _globalAudioHandler = RynoxAudioHandler();
     runApp(AppleYtmApp(audioHandler: _globalAudioHandler));
     return;
   }
 
   _globalAudioHandler = await AudioService.init(
-    builder: () => ApoloAudioHandler(),
+    builder: () => RynoxAudioHandler(),
     config: const AudioServiceConfig(
       androidNotificationChannelId:
           'mx.com.softwarescobedo.apolo.channel.audio',
       androidNotificationChannelName: 'Rynox',
       androidNotificationChannelDescription:
           'Controles de reproducción de Rynox',
-      androidNotificationIcon: 'drawable/ic_stat_apolo',
+      androidNotificationIcon: 'drawable/ic_stat_rynox',
       androidNotificationOngoing: false,
       androidStopForegroundOnPause: true,
       notificationColor: AppleMusicTheme.accent,
@@ -76,7 +76,7 @@ Future<void> main() async {
 }
 
 class AppleYtmApp extends StatefulWidget {
-  final ApoloAudioHandler? audioHandler;
+  final RynoxAudioHandler? audioHandler;
 
   const AppleYtmApp({super.key, this.audioHandler});
 
@@ -86,7 +86,7 @@ class AppleYtmApp extends StatefulWidget {
 
 class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
   // DAOs
-  late final ApoloAudioHandler _audioHandler;
+  late final RynoxAudioHandler _audioHandler;
   late final InnerTubeDao _innerTubeDao;
   late final YtmDao _ytmDao;
   late final StreamDao _streamDao;
@@ -113,7 +113,7 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _audioHandler = widget.audioHandler ?? ApoloAudioHandler();
+    _audioHandler = widget.audioHandler ?? RynoxAudioHandler();
     _innerTubeDao = InnerTubeDao();
     _ytmDao = YtmDao(_innerTubeDao);
     _streamDao = StreamDao(_innerTubeDao)

@@ -11,10 +11,10 @@ import android.provider.Settings
 import java.io.File
 
 /**
- * Installs a downloaded Apolo APK over the running app via PackageInstaller.
+ * Installs a downloaded Rynox APK over the running app via PackageInstaller.
  * On Android 12+ (self-update + UPDATE_PACKAGES_WITHOUT_USER_ACTION) the
  * system installs it without any confirmation once the user allowed
- * "Install unknown apps" for Apolo; on older versions the system shows a
+ * "Install unknown apps" for Rynox; on older versions the system shows a
  * single "Update" confirmation.
  */
 object AppUpdater {
@@ -51,7 +51,7 @@ object AppUpdater {
         val sessionId = installer.createSession(params)
         installer.openSession(sessionId).use { session ->
             apk.inputStream().use { input ->
-                session.openWrite("apolo.apk", 0, apk.length()).use { out ->
+                session.openWrite("rynox.apk", 0, apk.length()).use { out ->
                     input.copyTo(out)
                     session.fsync(out)
                 }

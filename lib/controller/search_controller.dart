@@ -153,7 +153,7 @@ class MusicSearchController extends ChangeNotifier {
   Future<File?> _historyFile() async {
     try {
       final dir = await getApplicationDocumentsDirectory();
-      return File('${dir.path}/apolo_search_history.json');
+      return File('${dir.path}/rynox_search_history.json');
     } catch (_) {
       return null;
     }

@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/apple_music_theme.dart';
 
-/// Official Rynox / Software Escobedo WhatsApp Channel helper and
+/// Official Rynox WhatsApp Channel helper and
 /// first-launch community invitation modal.
 class WhatsAppCommunity {
   static const String channelUrl =

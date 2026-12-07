@@ -42,23 +42,23 @@ class MusicStorageOption {
 /// backups of the local database and user configuration so app updates or
 /// reinstalls never lose songs, profiles, playlists, or settings.
 class BackupDao {
-  static const String _storageConfigName = 'apolo_storage_config.json';
+  static const String _storageConfigName = 'rynox_storage_config.json';
   static const String _backupMetaName = 'backup_meta.json';
-  static const String _androidPublicMusic = '/storage/emulated/0/Music/Apolo';
+  static const String _androidPublicMusic = '/storage/emulated/0/Music/Rynox';
   static const String _androidPublicDownload =
-      '/storage/emulated/0/Download/ApoloMusic';
+      '/storage/emulated/0/Download/RynoxMusic';
   static const String _androidPublicDocsMusic =
-      '/storage/emulated/0/Documents/ApoloMusic';
+      '/storage/emulated/0/Documents/RynoxMusic';
   static const String _androidPublicBackup =
-      '/storage/emulated/0/Documents/ApoloBackup';
+      '/storage/emulated/0/Documents/RynoxBackup';
 
   static const List<String> _rootConfigFiles = [
-    'apolo_search_history.json',
-    'apolo_lyrics_style.txt',
-    'apolo_equalizer.json',
-    'apolo_playback.json',
-    'apolo_easter_eggs.json',
-    'apolo_client_id.txt',
+    'rynox_search_history.json',
+    'rynox_lyrics_style.txt',
+    'rynox_equalizer.json',
+    'rynox_playback.json',
+    'rynox_easter_eggs.json',
+    'rynox_client_id.txt',
     'whatsapp_invite_seen.flag',
     _userSetupFlag,
     _storageConfigName,
@@ -70,7 +70,7 @@ class BackupDao {
   /// Resolves and persists the base directory where per-profile downloaded
   /// music is stored (`<musicBase>/<profileId>/downloads`).
   ///
-  /// Once a writable path is chosen, it is saved in `apolo_storage_config.json`
+  /// Once a writable path is chosen, it is saved in `rynox_storage_config.json`
   /// (both internally and in the backup directory) so future updates conserve
   /// the exact same route.
   /// App-private folders on the phone's own storage are wiped on uninstall,
@@ -103,13 +103,13 @@ class BackupDao {
       final cut = path.indexOf('/Android/data/');
       if (cut <= 0) continue;
       final volume = path.substring(0, cut);
-      final public = Directory('$volume/Music/Apolo');
+      final public = Directory('$volume/Music/Rynox');
       if (await _ensureWritable(public)) {
         options.add(MusicStorageOption(
             label: 'Tarjeta SD', path: public.path, removable: true));
         continue;
       }
-      final private = Directory('$path/ApoloMusic');
+      final private = Directory('$path/RynoxMusic');
       if (await _ensureWritable(private)) {
         options.add(MusicStorageOption(
           label: 'Tarjeta SD',
@@ -172,7 +172,7 @@ class BackupDao {
       try {
         final ext = await getExternalStorageDirectory();
         if (ext != null) {
-          final extMusic = Directory('${ext.path}/ApoloMusic');
+          final extMusic = Directory('${ext.path}/RynoxMusic');
           if (await _ensureWritable(extMusic)) {
             await _saveStorageConfig(appDir, musicBasePath: extMusic.path);
             return extMusic;
@@ -198,7 +198,7 @@ class BackupDao {
         return docsBackup;
       }
 
-      final musicBackup = Directory('$_androidPublicMusic/.apolo_backup');
+      final musicBackup = Directory('$_androidPublicMusic/.rynox_backup');
       if (await _ensureWritable(musicBackup)) {
         return musicBackup;
       }
@@ -206,7 +206,7 @@ class BackupDao {
       try {
         final ext = await getExternalStorageDirectory();
         if (ext != null) {
-          final extBackup = Directory('${ext.path}/ApoloBackup');
+          final extBackup = Directory('${ext.path}/RynoxBackup');
           if (await _ensureWritable(extBackup)) {
             return extBackup;
           }
@@ -214,7 +214,7 @@ class BackupDao {
       } catch (_) {}
     }
 
-    final fallback = Directory('${appDir.path}/apolo_backup');
+    final fallback = Directory('${appDir.path}/rynox_backup');
     await fallback.create(recursive: true);
     return fallback;
   }
@@ -385,7 +385,7 @@ class BackupDao {
     }
   }
 
-  static const String _userSetupFlag = 'apolo_user_setup.flag';
+  static const String _userSetupFlag = 'rynox_user_setup.flag';
 
   /// True when this install never completed the profile setup but a backup
   /// from a previous install did (e.g. the app was first opened without
@@ -540,13 +540,13 @@ class BackupDao {
     }
     if (Platform.isAndroid) {
       candidates.add(_androidPublicBackup);
-      candidates.add('$_androidPublicMusic/.apolo_backup');
+      candidates.add('$_androidPublicMusic/.rynox_backup');
       try {
         final ext = await getExternalStorageDirectory();
-        if (ext != null) candidates.add('${ext.path}/ApoloBackup');
+        if (ext != null) candidates.add('${ext.path}/RynoxBackup');
       } catch (_) {}
     }
-    candidates.add('${appDir.path}/apolo_backup');
+    candidates.add('${appDir.path}/rynox_backup');
 
     for (final path in candidates) {
       final dir = Directory(path);
@@ -565,7 +565,7 @@ class BackupDao {
       File('${appDir.path}/$_storageConfigName'),
       if (Platform.isAndroid) ...[
         File('$_androidPublicBackup/$_storageConfigName'),
-        File('$_androidPublicMusic/.apolo_backup/$_storageConfigName'),
+        File('$_androidPublicMusic/.rynox_backup/$_storageConfigName'),
       ],
     ];
     for (final f in candidates) {
@@ -608,7 +608,7 @@ class BackupDao {
   static Future<bool> _ensureWritable(Directory dir) async {
     try {
       await dir.create(recursive: true);
-      final probe = File('${dir.path}/.apolo_write_probe');
+      final probe = File('${dir.path}/.rynox_write_probe');
       await probe.writeAsString('ok', flush: true);
       await probe.delete();
       return true;

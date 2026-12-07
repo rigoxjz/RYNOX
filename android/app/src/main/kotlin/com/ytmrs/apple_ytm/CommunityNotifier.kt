@@ -12,16 +12,16 @@ import android.os.Build
 
 /**
  * Local notifications about the user's community lyrics (approved, rejected,
- * withdrawn). Tapping one opens Apolo with the song in the intent extras.
+ * withdrawn). Tapping one opens Rynox with the song in the intent extras.
  */
 object CommunityNotifier {
     private const val CHANNEL_ID = "mx.com.softwarescobedo.apolo.channel.community"
     const val PERMISSION_REQUEST_CODE = 4712
 
-    const val EXTRA_VIDEO_ID = "apolo_notif_video_id"
-    const val EXTRA_TITLE = "apolo_notif_title"
-    const val EXTRA_ARTIST = "apolo_notif_artist"
-    const val EXTRA_DURATION = "apolo_notif_duration"
+    const val EXTRA_VIDEO_ID = "rynox_notif_video_id"
+    const val EXTRA_TITLE = "rynox_notif_title"
+    const val EXTRA_ARTIST = "rynox_notif_artist"
+    const val EXTRA_DURATION = "rynox_notif_duration"
 
     fun hasPermission(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -91,7 +91,7 @@ object CommunityNotifier {
             Notification.Builder(context)
         }
         val notification = builder
-            .setSmallIcon(R.drawable.ic_stat_apolo)
+            .setSmallIcon(R.drawable.ic_stat_rynox)
             .setColor(0xFFFA243C.toInt())
             .setContentTitle(title)
             .setContentText(body)

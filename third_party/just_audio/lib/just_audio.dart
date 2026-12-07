@@ -4529,7 +4529,7 @@ class AndroidEqualizer extends AudioEffect with AndroidAudioEffect {
 
   @override
   Future<void> _activate(AudioPlayerPlatform platform) async {
-    // Apolo patch: the system equalizer can be unavailable on some devices or
+    // Rynox patch: the system equalizer can be unavailable on some devices or
     // sessions. A failure here must never abort loading the audio source; the
     // parameters stay pending and are retried on the next activation.
     try {

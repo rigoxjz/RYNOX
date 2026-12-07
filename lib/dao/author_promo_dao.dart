@@ -8,7 +8,7 @@ import 'package:xml/xml.dart';
 
 import '../dto/track_dto.dart';
 
-/// Fetches songs strictly from the Apolo Music author's YouTube channel
+/// Fetches songs strictly from the Rynox author's YouTube channel
 /// (`https://www.youtube.com/@hadesmmiii-y9r`, channelId `UCRql9yQMKqCA1jt6EHscBPg`)
 /// via its official YouTube Atom RSS feed so no other artist's song is ever
 /// recommended. Enforces a daily cap of 3 recommendations with a 2-hour cooldown.
@@ -34,7 +34,7 @@ class AuthorPromoDao {
 
   Future<File> _stateFile() async {
     final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/apolo_author_promo.json');
+    return File('${dir.path}/rynox_author_promo.json');
   }
 
   Future<bool> canShowPromoToday() async {
@@ -123,7 +123,7 @@ class AuthorPromoDao {
           TrackDto(
             id: vid,
             title: title,
-            artists: const [MediaLinkDto(name: 'Hades Mexa • Autor de Apolo')],
+            artists: const [MediaLinkDto(name: 'Hades Mexa • Autor de Rynox')],
             thumbs: [
               ThumbDto(
                 url: 'https://i.ytimg.com/vi/$vid/maxresdefault.jpg',

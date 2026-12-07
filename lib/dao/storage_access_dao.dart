@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 /// once ([markResolved]); this way the backup restore always runs *after*
 /// access was granted and can read the files a previous install left behind.
 class StorageAccessDao {
-  static const MethodChannel _channel = MethodChannel('apolo/storage');
+  static const MethodChannel _channel = MethodChannel('rynox/storage');
   static final Completer<void> _resolved = Completer<void>();
 
   static Future<bool> hasAccess() async {

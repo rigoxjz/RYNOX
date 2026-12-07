@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Device (Android STREAM_MUSIC) volume, bridged through the `apolo/volume`
-/// method channel and `apolo/volume_events` event channel in MainActivity.
+/// Device (Android STREAM_MUSIC) volume, bridged through the `rynox/volume`
+/// method channel and `rynox/volume_events` event channel in MainActivity.
 ///
 /// Singleton with ref-counted listening so several sliders (artwork & lyrics
 /// modes) can share one native subscription.
@@ -13,8 +13,8 @@ class DeviceVolumeController extends ChangeNotifier {
   DeviceVolumeController._();
   static final DeviceVolumeController instance = DeviceVolumeController._();
 
-  static const MethodChannel _method = MethodChannel('apolo/volume');
-  static const EventChannel _events = EventChannel('apolo/volume_events');
+  static const MethodChannel _method = MethodChannel('rynox/volume');
+  static const EventChannel _events = EventChannel('rynox/volume_events');
 
   double _volume = 0.5;
   bool _available = true;

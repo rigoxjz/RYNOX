@@ -5,9 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 
 /**
- * Invisible entry point for "Compartir → Apolo" (e.g. a TikTok link). It
- * forwards the text to the existing Apolo task instead of opening a second
- * Apolo screen inside the sharing app's task.
+ * Invisible entry point for "Compartir → Rynox" (e.g. a TikTok link). It
+ * forwards the text to the existing Rynox task instead of opening a second
+ * Rynox screen inside the sharing app's task.
  */
 class ShareReceiverActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

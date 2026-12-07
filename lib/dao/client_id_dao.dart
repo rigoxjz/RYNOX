@@ -11,7 +11,7 @@ class ClientIdDao {
   static Future<String> loadOrCreate() async {
     try {
       final appDir = await getApplicationDocumentsDirectory();
-      final f = File('${appDir.path}/apolo_client_id.txt');
+      final f = File('${appDir.path}/rynox_client_id.txt');
       if (await f.exists()) {
         final existing = (await f.readAsString()).trim();
         if (existing.length >= 8) return existing;

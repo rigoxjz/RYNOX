@@ -57,13 +57,13 @@ class AppUpdateInfo {
 /// Updates are signed with the same permanent key, so they never conflict.
 class UpdateDao {
   /// Fallback only; the real installed version comes from the platform.
-  static const String _fallbackVersion = '0.0.5';
+  static const String _fallbackVersion = '1.0.6';
   /// GitHub repository (owner/name) whose latest Release feeds the updater.
   static const String githubRepo = 'rigoxjz/RYNOX';
   static const String latestEndpoint =
       'https://api.github.com/repos/$githubRepo/releases/latest';
-  static const MethodChannel _channel = MethodChannel('apolo/updater');
-  static const String _permissionAskedName = 'apolo_update_permission_asked.flag';
+  static const MethodChannel _channel = MethodChannel('rynox/updater');
+  static const String _permissionAskedName = 'rynox_update_permission_asked.flag';
 
   static String _currentVersion = _fallbackVersion;
   static int _currentVersionCode = 0;
@@ -187,7 +187,7 @@ class UpdateDao {
   ) async {
     final dir = Directory('${(await getApplicationSupportDirectory()).path}/updates');
     await dir.create(recursive: true);
-    final apk = File('${dir.path}/apolo-${info.version}.apk');
+    final apk = File('${dir.path}/rynox-${info.version}.apk');
 
     // Remove stale downloads of other versions.
     await for (final f in dir.list()) {

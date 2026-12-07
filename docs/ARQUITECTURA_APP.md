@@ -1,6 +1,6 @@
-# Documentación Técnica de Apolo Music
+# Documentación Técnica de Rynox
 
-> **Autor:** Ing. Richard García Escobedo — **Software Escobedo**  
+> **Autor:** Ing. Rigo Jiménez  
 > **Proyecto Base / Backend de referencia:** [ytm-rs](https://github.com/grapedjuice/ytm-rs) (`grapedjuice` & colaboradores, licencia GPL-3.0)  
 > **Versión documentada:** `0.0.2`
 
@@ -8,7 +8,7 @@
 
 ## 1. Visión General de la Arquitectura (MVC)
 
-**Apolo Music** está organizado bajo una arquitectura **MVC (Model–View–Controller)** desacoplada en cuatro capas principales dentro de `lib/`:
+**Rynox** está organizado bajo una arquitectura **MVC (Model–View–Controller)** desacoplada en cuatro capas principales dentro de `lib/`:
 
 ```mermaid
 flowchart TD
@@ -66,7 +66,7 @@ Encargada de toda la comunicación externa, procesamiento de audio y persistenci
   - `fetchRadio()`: cola de radio automática a partir de una pista semilla.
 - **`stream_dao.dart`**: Resolución de streams de audio de alta calidad (AAC-LC progresivo / HLS fallback) y descarga por bloques `&range=` con respaldo de cluster `googlevideo`.
 - **`audio_proxy_dao.dart`**: Servidor HTTP local en `127.0.0.1` que entrega rangos `206 Partial Content` a ExoPlayer/just_audio evitando errores de streaming y capturando desconexiones de socket (`Broken pipe`) en cambios rápidos de pista.
-- **`apolo_audio_handler.dart`**: Extiende `BaseAudioHandler with SeekHandler` (`audio_service`). Mantiene la música sonando en segundo plano incluso al cerrar/deslizar la app (`onTaskRemoved`) y publica `MediaItem` + `PlaybackState` para el reproductor nativo de pantalla de bloqueo y notificaciones.
+- **`rynox_audio_handler.dart`**: Extiende `BaseAudioHandler with SeekHandler` (`audio_service`). Mantiene la música sonando en segundo plano incluso al cerrar/deslizar la app (`onTaskRemoved`) y publica `MediaItem` + `PlaybackState` para el reproductor nativo de pantalla de bloqueo y notificaciones.
 - **`lyrics_dao.dart`**: Consulta paralela de letras sincronizadas (Unison, LRCLib, YouTube Music), parsers LRC/TTML y traducción.
 - **`art_dao.dart`**: Redimensionado inteligente de portadas CDN de Google y extracción de paleta dominante estilo Apple Music.
 - **`profile_dao.dart`**: Persistencia atómica de perfiles en `ytm_profiles/profiles.json`, creación/renombrado/eliminación y migración automática de descargas heredadas.
@@ -84,7 +84,7 @@ Cada controlador extiende `ChangeNotifier` y coordina el estado de la UI:
 
 - **`player_controller.dart`**: Gestiona cola de reproducción, `ActiveCollectionContext` (para regresar a la playlist/álbum activo), reproducción offline prioritaria sobre online, shuffle, repeat, radio automática, paleta dinámica y aislamiento al cambiar de perfil (`onProfileSwitched`).
 - **`home_controller.dart`**: Carga el feed de Inicio, genera recomendaciones personalizadas por perfil en modo online (*Recomendado para `<Perfil>`* y *Porque escuchas a `<Artista>`*) y activa automáticamente el **Modo sin conexión** cuando no hay red.
-- **`search_controller.dart`**: Sugerencias con debounce, búsqueda multi-pestaña (con *Sin filtros* por defecto) e historial persistente de hasta 12 búsquedas recientes (`apolo_search_history.json`).
+- **`search_controller.dart`**: Sugerencias con debounce, búsqueda multi-pestaña (con *Sin filtros* por defecto) e historial persistente de hasta 12 búsquedas recientes (`rynox_search_history.json`).
 - **`lyrics_controller.dart`**: Carga única por `track.id` (sin loops cuando no hay letras), compensación perceptual de tiempo (`+150 ms` palabra / `+115 ms` línea), ajuste manual (`-0.1s` / `+0.1s`), cambio de proveedor y traducción.
 - **`download_controller.dart`**: Cola de descargas activas con progreso en tiempo real y conmutación de almacenamiento al cambiar de perfil (`switchProfile`).
 - **`playlist_controller.dart`**: Gestión de playlists locales aisladas por perfil + `PlaylistScope` (`InheritedNotifier`) para acceso global desde cualquier vista o menú contextual.
@@ -106,7 +106,7 @@ Cada controlador extiende `ChangeNotifier` y coordina el estado de la UI:
 - **`collection_view.dart` / `offline_album_view.dart`**: Vistas de detalle para álbumes/playlists online y álbumes descargados 100% offline.
 - **`local_playlist_view.dart`**: Detalle de playlist local con cambio **Lista ↔ Cuadrícula** y gesto de deslizar hacia la izquierda (`←`) para **Subir / Bajar / Quitar** canciones.
 - **`queue_view.dart`**: Cola de reproducción activa con shuffle, repetición y radio automática.
-- **`about_view.dart` / `feedback_view.dart`**: Pantalla de Información (logos SVG de Apolo y Software Escobedo, créditos a `ytm-rs`, Canal de WhatsApp, buscador de actualizaciones) y pantalla independiente de **Soporte y Sugerencias**.
+- **`about_view.dart` / `feedback_view.dart`**: Pantalla de Información (logo SVG de Rynox, créditos a `ytm-rs`, Canal de WhatsApp, buscador de actualizaciones) y pantalla independiente de **Soporte y Sugerencias**.
 
 ### Widgets Reutilizables (`lib/view/widgets/`)
 - **`mini_player.dart`**: Barra flotante translúcida con `Hero` sincronizado hacia `NowPlayingSheet`.
@@ -122,6 +122,6 @@ Cada controlador extiende `ChangeNotifier` y coordina el estado de la UI:
 
 - **`AndroidManifest.xml`**: Permisos `INTERNET`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`, declaración de `AudioService` (`stopWithTask="false"`), `MediaButtonReceiver` y `<queries>` para `https`.
 - **`MainActivity.kt`**: Extiende `AudioServiceActivity` para enlazar el motor Flutter con el servicio de audio en segundo plano.
-- **`res/raw/keep.xml`**: Protege `@drawable/ic_stat_apolo` y los recursos del Adaptive Icon frente al *Resource Shrinker* en compilaciones `release`.
+- **`res/raw/keep.xml`**: Protege `@drawable/ic_stat_rynox` y los recursos del Adaptive Icon frente al *Resource Shrinker* en compilaciones `release`.
 - **`.github/workflows/release.yml`**: Workflow de GitHub Actions que ejecuta pruebas, compila el APK `release` y publica el Release automáticamente al subir un tag `v*`.
 
