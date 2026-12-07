@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 256" width="740" height="256" role="img" aria-labelledby="title">
+  <title id="title">Software Escobedo — Lockup (Dark Mode)</title>
+  <g id="symbol" transform="translate(12, 28) scale(0.78)" fill="#FFFFFF">
+    <path fill-rule="evenodd" d="
+      M 58 18 H 238 V 198 L 198 238 H 18 V 58 Z
+      M 44 64 H 74 L 138 128 L 74 192 H 44 L 108 128 Z
+      M 104 64 H 212 V 90 H 130 Z
+      M 158 115 H 212 V 141 H 158 Z
+      M 130 166 H 212 V 192 H 104 Z
+    "/>
+  </g>
+  <g id="wordmark" fill="#FFFFFF" font-family="'Noto Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif">
+    <text x="234" y="102" font-size="34" font-weight="600" letter-spacing="11">SOFTWARE</text>
+    <text x="230" y="186" font-size="84" font-weight="800" letter-spacing="1">ESCOBEDO</text>
+  </g>
+</svg>
+

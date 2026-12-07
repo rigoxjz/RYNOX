@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Software Escobedo — Concepto C: Núcleo de Código (v2)</title>
+  <g id="symbol" fill="#111111">
+    <!-- Asymmetric chamfered keystone with negative-space prompt chevron and 3 modular bars -->
+    <path fill-rule="evenodd" d="
+      M 58 18 H 238 V 198 L 198 238 H 18 V 58 Z
+      M 44 64 H 74 L 138 128 L 74 192 H 44 L 108 128 Z
+      M 104 64 H 212 V 90 H 130 Z
+      M 158 115 H 212 V 141 H 158 Z
+      M 130 166 H 212 V 192 H 104 Z
+    "/>
+  </g>
+</svg>
