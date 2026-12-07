@@ -21,7 +21,7 @@ class FavoriteStarButton extends StatefulWidget {
     this.size = 24,
   });
 
-  static const Color gold = Color(0xFFFFD60A);
+  static const Color gold = Color(0xFFFFFFFF);
 
   @override
   State<FavoriteStarButton> createState() => _FavoriteStarButtonState();
@@ -88,8 +88,8 @@ class _FavoriteStarButtonState extends State<FavoriteStarButton>
                         ScaleTransition(scale: anim, child: child),
                     child: Icon(
                       widget.isFavorite
-                          ? CupertinoIcons.star_fill
-                          : CupertinoIcons.star,
+                          ? CupertinoIcons.heart_fill
+                          : CupertinoIcons.heart,
                       key: ValueKey(widget.isFavorite),
                       size: widget.size,
                       color: widget.isFavorite
@@ -98,7 +98,7 @@ class _FavoriteStarButtonState extends State<FavoriteStarButton>
                       shadows: widget.isFavorite
                           ? const [
                               Shadow(
-                                color: Color(0xAAFFD60A),
+                                color: Color(0x66FFFFFF),
                                 blurRadius: 14,
                               ),
                             ]

@@ -306,13 +306,13 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    Color(0x80000000),
+                                    Color(0x66000000),
                                     Color(0x00000000),
                                     Color(0x00000000),
-                                    Color(0xB3000000),
-                                    Color(0xF2000000),
+                                    Color(0x99000000),
+                                    Color(0xE6000000),
                                   ],
-                                  stops: [0.0, 0.16, 0.48, 0.76, 1.0],
+                                  stops: [0.0, 0.14, 0.55, 0.8, 1.0],
                                 ),
                               ),
                             ),
@@ -666,7 +666,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: CupertinoColors.white,
-                            fontSize: 30,
+                            fontSize: 27,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.4,
                           ),
@@ -712,7 +712,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 ),
                 const SizedBox(width: 10),
                 _GlassCircle(
-                  size: 46,
+                  size: 44,
                   active: downloaded,
                   onTap: () {
                     if (!downloaded && !downloading) {
@@ -737,7 +737,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                   const SizedBox(width: 8),
                   _GlassPill(
                     height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -759,7 +759,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                                                 : 'AAC 128k'))),
                           style: const TextStyle(
                             color: CupertinoColors.white,
-                            fontSize: 14,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -953,15 +953,16 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
               width: 56,
               height: 56,
               child: Icon(
-                CupertinoIcons.backward_fill,
+                CupertinoIcons.backward_end_fill,
                 color: CupertinoColors.white,
-                size: 34,
+                size: 30,
               ),
             ),
           ),
           _GlassCircle(
             size: 78,
             active: true,
+            rim: true,
             onTap: () {
               if (busy) return;
               HapticFeedback.lightImpact();
@@ -990,9 +991,9 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
               width: 56,
               height: 56,
               child: Icon(
-                CupertinoIcons.forward_fill,
+                CupertinoIcons.forward_end_fill,
                 color: CupertinoColors.white,
-                size: 34,
+                size: 30,
               ),
             ),
           ),
@@ -1060,11 +1061,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                   ? _NowPlayingMode.artwork
                   : _NowPlayingMode.lyrics;
             }),
-            child: const Icon(
-              CupertinoIcons.quote_bubble_fill,
-              color: icon,
-              size: 22,
-            ),
+            child: const _LyricsBubbleIcon(),
           ),
           ListenableBuilder(
             listenable: widget.player.sleepTimer,
@@ -1628,12 +1625,14 @@ class _GlassCircle extends StatelessWidget {
   final double size;
   final Widget child;
   final bool active;
+  final bool rim;
   final VoidCallback? onTap;
 
   const _GlassCircle({
     required this.size,
     required this.child,
     this.active = false,
+    this.rim = false,
     this.onTap,
   });
 
@@ -1651,8 +1650,17 @@ class _GlassCircle extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: active ? const Color(0x40FFFFFF) : const Color(0x1FFFFFFF),
-              border: Border.all(color: const Color(0x38FFFFFF), width: 0.8),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: active
+                    ? const [Color(0x59FFFFFF), Color(0x1FFFFFFF)]
+                    : const [Color(0x33FFFFFF), Color(0x0FFFFFFF)],
+              ),
+              border: Border.all(
+                color: rim ? const Color(0x99FFFFFF) : const Color(0x4DFFFFFF),
+                width: rim ? 1.4 : 0.9,
+              ),
             ),
             child: child,
           ),
@@ -1691,6 +1699,37 @@ class _GlassPill extends StatelessWidget {
           ),
           child: child,
         ),
+      ),
+    );
+  }
+}
+
+/// Speech bubble with a music note, for the lyrics button.
+class _LyricsBubbleIcon extends StatelessWidget {
+  const _LyricsBubbleIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: 26,
+      height: 26,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            CupertinoIcons.chat_bubble,
+            color: CupertinoColors.white,
+            size: 26,
+          ),
+          Padding(
+            padding: EdgeInsets.only(bottom: 2),
+            child: Icon(
+              CupertinoIcons.music_note,
+              color: CupertinoColors.white,
+              size: 12,
+            ),
+          ),
+        ],
       ),
     );
   }
