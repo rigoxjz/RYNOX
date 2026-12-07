@@ -292,7 +292,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     child: Column(
                       children: [
                         // Drag grabber (always supports swipe down in any mode)
-                        // + favorite star (artwork & lyrics) on the top-right.
+                        
                         SizedBox(
                           height: 42,
                           child: Stack(
@@ -316,26 +316,6 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                                   ),
                                 ),
                               ),
-                              if (playlists != null &&
-                                  _mode != _NowPlayingMode.queue)
-                                Positioned(
-                                  right: 14,
-                                  top: 0,
-                                  bottom: 0,
-                                  child: Center(
-                                    child: FavoriteStarButton(
-                                      isFavorite: playlists.isFavorite(
-                                        track.id,
-                                      ),
-                                      downloading:
-                                          dlTask?.status ==
-                                          DownloadStatus.downloading,
-                                      downloadProgress: dlTask?.progress ?? 0.0,
-                                      onTap: () =>
-                                          _toggleFavorite(track, playlists),
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
                         ),
@@ -524,7 +504,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                         ],
 
                         // Bottom Apple Music mode bar (Lyrics, Download, Queue)
-                        _buildBottomBar(track, downloaded, dlTask),
+                        _buildBottomBar(track, downloaded, dlTask, playlists),
                       ],
                     ),
                   ),
@@ -985,6 +965,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
     dynamic track,
     bool downloaded,
     DownloadTaskDto? dlTask,
+    PlaylistController? playlists,
   ) {
     final downloading = dlTask?.status == DownloadStatus.downloading ||
         dlTask?.status == DownloadStatus.queued;
@@ -993,6 +974,14 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Favorite star: in the thumb zone, next to the other bottom buttons.
+          if (playlists != null)
+            FavoriteStarButton(
+              isFavorite: playlists.isFavorite(track.id),
+              downloading: dlTask?.status == DownloadStatus.downloading,
+              downloadProgress: dlTask?.progress ?? 0.0,
+              onTap: () => _toggleFavorite(track, playlists),
+            ),
           _ModeButton(
             icon: CupertinoIcons.quote_bubble_fill,
             active: _mode == _NowPlayingMode.lyrics,
