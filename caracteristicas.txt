@@ -1,0 +1,115 @@
+APOLO MUSIC - VERSION 0.0.6
+Correcciones y mejoras
+===============================
+
+REPRODUCCION
+------------
+- Corregido: con el celular bloqueado, al terminar una canción ya no empezaba
+  la siguiente hasta que tocabas play. Ahora la playlist sigue sola.
+- Si una canción no se puede reproducir mientras la playlist avanza sola, Apolo
+  pasa a la siguiente en lugar de detenerse.
+- Menos errores de "confirma que no eres un bot": si YouTube rechaza una
+  canción, Apolo la intenta por otra vía automáticamente.
+- Si una canción descargada está dañada, se reproduce en línea.
+- Si una canción falla al cargar, Apolo reintenta con otra fuente de audio
+  antes de mostrar el error.
+
+LETRAS DE LA COMUNIDAD
+----------------------
+- Te llega una notificación cuando tu letra se aprueba, se rechaza (con el
+  motivo) o se retira para revisión. Al tocarla se reproduce esa canción.
+- Después de compartir una letra ves su estado ("Pendiente de revisión") en
+  lugar de la invitación a compartirla otra vez.
+- Mensajes de error más claros al compartir una letra.
+
+IMPORTAR DE SPOTIFY (BETA)
+--------------------------
+- En Biblioteca: pega el enlace de una playlist pública de Spotify y Apolo
+  busca cada canción y la guarda como playlist en tu Biblioteca.
+- Puedes revisar las canciones dudosas, cambiarlas o quitarlas antes de
+  guardar. Si importas la misma playlist otra vez, se actualiza.
+
+
+APOLO MUSIC - VERSION 0.0.5
+Lista de mejoras y correcciones
+===============================
+
+NUEVO INICIO "OLIMPO"
+---------------------
+- Saludo personal con la fecha y tu nombre ("Buenas noches, Ricardo.") en letra
+  estilo revista.
+- Escenario de tarjetas grandes que se deslizan con profundidad:
+  * "Sonando ahora / Sigue escuchando": la portada con su vinilo, que sale de la
+    funda y gira mientras suena.
+  * "Mezcla de la mañana / tarde / noche": una mezcla hecha con lo que escuchas.
+  * Selecciones destacadas de álbumes, playlists y artistas.
+- "Escuchado recientemente": una fila de vinilos con lo último que escuchaste;
+  el que está sonando gira.
+- "Tu selección": lista numerada de canciones recomendadas para ti.
+- "Lo que más escuchas": tus canciones más repetidas del mes.
+- Estados de ánimo como pestañas de texto en lugar de botones.
+- El fondo toma los colores de la canción que está sonando y cambia suave
+  entre canciones.
+- La barra superior se vuelve de vidrio al bajar.
+
+REPRODUCCION
+------------
+- Desliza la portada a la izquierda o derecha para pasar a la siguiente canción
+  o regresar a la anterior (como en Spotify). Mientras arrastras ves la canción
+  que sigue; al soltar cambia con un efecto de resorte y vibración.
+- El mismo gesto funciona en el mini reproductor.
+- Transición animada entre canciones: la portada y el título se deslizan en la
+  dirección correcta y el fondo cambia de color poco a poco.
+- Fundido de audio corto al cambiar de canción, en lugar de un corte brusco.
+- Temporizador para dormir: 5, 15, 30, 45, 60 o 90 minutos, o "al terminar la
+  canción". El volumen baja poco a poco al final. La cuenta regresiva se ve
+  debajo del botón de la luna.
+- Ecualizador (Android): preajustes Plano, Más graves, Urbano, Pop, Rock,
+  Electrónica, Acústico, Voz, Más agudos y Noche, o tu propia curva con cinco
+  bandas. Está en "Reproduciendo" y en Ajustes, y se guarda en tu respaldo.
+
+LETRAS
+------
+- Compartir letra como imagen: mantén presionado un verso o usa el botón de
+  compartir. Elige hasta 5 versos y uno de tres estilos (Aurora, Editorial,
+  Vinilo). Se comparte como imagen lista para estados e historias.
+- Letras de la comunidad: si una canción no tiene letra en ningún lado, aparece
+  la que subió otro usuario de Apolo, con su nombre y foto de perfil.
+- Puedes votar a favor o en contra de las letras de la comunidad.
+- Puedes compartir tu propia letra con la comunidad al guardarla en el editor.
+  Queda pendiente de revisión (solo tú la ves) hasta que el equipo de Apolo la
+  aprueba. Si no se aprueba, verás el motivo.
+- Las letras con muchos votos en contra se retiran para revisarse otra vez.
+
+DESCARGAS
+---------
+- Al descargar una playlist completa se guarda como playlist en tu Biblioteca,
+  con su nombre, portada y orden, en lugar de canciones sueltas. Si la vuelves a
+  descargar, se actualiza la misma playlist.
+- El botón de descarga de una playlist o álbum muestra el avance con un anillo
+  (tócalo para detener) y una palomita al terminar.
+- Barra "Descargando 3 de 20" en la pantalla de la playlist o álbum.
+- Animación en cada canción: en cola, descargando (anillo con porcentaje y una
+  flecha que cae) y una marca de "descargada" al terminar.
+- En Biblioteca, las descargas en curso se resumen por playlist, con botón para
+  detener.
+
+NAVEGACION
+----------
+- Tocar la pestaña en la que ya estás (por ejemplo Biblioteca estando dentro de
+  un álbum) te regresa a su pantalla principal, como en Apple Music.
+
+ESTABILIDAD
+-----------
+- Reporte automático de errores y cierres inesperados de la app, para
+  corregirlos más rápido. Incluye fallos de reproducción y cierres de Android.
+- Tu historial de reproducción y los ajustes del ecualizador ahora se incluyen
+  en el respaldo, así que sobreviven a reinstalar la app.
+
+CORRECCIONES
+------------
+- Ajustes, "Acerca de" y la telemetría mostraban la versión 0.0.2; ahora
+  muestran la versión real instalada.
+- La telemetría ahora reporta el modelo real del teléfono.
+- El logotipo de Apolo en las imágenes de letra ahora se ve claro sobre
+  cualquier portada.
