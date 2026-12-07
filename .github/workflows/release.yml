@@ -1,9 +1,6 @@
 name: CI (tests)
 
-# Releases are NOT built here: the APK must be signed with the permanent key,
-# which never leaves the developer machine. Publish with
-#   ./scripts/build_release.sh   (verifies the key and applies key rotation)
-# A CI-built APK would carry a different signature and break in-place updates.
+# Los releases firmados los genera publish.yml al subir un tag vX.Y.Z.
 
 on:
   push:
