@@ -1,7 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
-
-import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'update_dao.dart';
 
@@ -14,53 +11,23 @@ enum FeedbackType {
   const FeedbackType(this.key, this.label);
 }
 
-/// Sends user recommendations and bug reports to Software Escobedo's
-/// API-Validador (`feedback_apolo.php`) backed by SQLite3.
+/// Opens a pre-filled GitHub issue in the Rynox repository. Nothing is sent
+/// by the app itself; the user reviews and submits it from GitHub.
+/// The email typed in the form is NOT included (issues are public).
 class FeedbackDao {
-  static const String endpointUrl =
-      'https://softwarescobedo.com.mx/api_validacion/feedback_apolo.php';
-  static const String _apiKey = 'APOLO_MUSIC_2026_TEL_#5E2B9D4A7C1F';
-
   static Future<String> submit({
     required FeedbackType tipo,
     required String correo,
     required String comentario,
   }) async {
-    final payload = <String, dynamic>{
-      'tipo': tipo.key,
-      'correo': correo.trim(),
-      'comentario': comentario.trim(),
-      'app_version': UpdateDao.currentVersion,
-      'plataforma': Platform.operatingSystem,
-      'dispositivo': Platform.operatingSystemVersion,
-    };
-
-    final resp = await http
-        .post(
-          Uri.parse(endpointUrl),
-          headers: const {
-            'Content-Type': 'application/json',
-            'X-Apolo-Key': _apiKey,
-          },
-          body: jsonEncode(payload),
-        )
-        .timeout(const Duration(seconds: 12));
-
-    Map<String, dynamic> body = {};
-    try {
-      final decoded = jsonDecode(resp.body);
-      if (decoded is Map<String, dynamic>) body = decoded;
-    } catch (_) {}
-
-    if (resp.statusCode >= 200 && resp.statusCode < 300) {
-      return (body['mensaje'] as String?) ??
-          '¡Gracias! Tu mensaje ha sido enviado correctamente.';
+    final uri = Uri.https('github.com', '/${UpdateDao.githubRepo}/issues/new', {
+      'title': '[${tipo.label}] ',
+      'body': '${comentario.trim()}\n\n---\nVersión: ${UpdateDao.currentVersion}',
+    });
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok) {
+      throw Exception('No se pudo abrir GitHub. Intenta de nuevo.');
     }
-
-    throw Exception(
-      (body['mensaje'] as String?) ??
-          'No se pudo enviar tu mensaje (HTTP ${resp.statusCode}).',
-    );
+    return 'Se abrió GitHub con tu mensaje. Envíalo desde ahí para que lo vea el equipo.';
   }
 }
-

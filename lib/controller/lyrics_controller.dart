@@ -185,7 +185,7 @@ class LyricsController extends ChangeNotifier {
         }
       }
 
-      // 3. Nothing anywhere: lyrics written by the Apolo community.
+      // 3. Nothing anywhere: lyrics written by the Rynox community.
       if (online.isEmpty && _currentVideoId == track.id) {
         await _loadCommunity(track);
       }
@@ -269,7 +269,7 @@ class LyricsController extends ChangeNotifier {
     final msg = await _communityDao.upload(
       track,
       lrc,
-      userName: name.isEmpty ? 'Usuario de Apolo' : name,
+      userName: name.isEmpty ? 'Usuario de Rynox' : name,
     );
     // Show "Pendiente de revisión" right away so the user knows it was sent.
     if (_currentVideoId == track.id) await _loadMySubmission(track);

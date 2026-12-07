@@ -22,7 +22,7 @@ import 'widgets/artwork_image.dart';
 import 'widgets/profile_switcher_sheet.dart';
 
 /// The profile's own page, like a social profile: photo and name (edited
-/// right here), how long they've been on Apolo, their genres, listening
+/// right here), how long they've been on Rynox, their genres, listening
 /// numbers, the artists and songs they play the most, and shortcuts to their
 /// favourite artists and to switching profile.
 class ProfileView extends StatefulWidget {
@@ -376,7 +376,7 @@ class _ProfileViewState extends State<ProfileView> {
         ),
         const SizedBox(height: 4),
         Text(
-          'En Apolo desde ${_months[since.month - 1]} de ${since.year}',
+          'En Rynox desde ${_months[since.month - 1]} de ${since.year}',
           style: TextStyle(
             color: AppleMusicTheme.labelSecondary(context),
             fontSize: 14,

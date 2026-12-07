@@ -326,7 +326,7 @@ class _YoutubeImportViewState extends State<YoutubeImportView> {
           const SizedBox(height: 8),
           Text('• Una playlist de YouTube o YouTube Music (pública o no listada).', style: style),
           Text('• Un Mix de YouTube.', style: style),
-          Text('• El link de una canción: Apolo arma su Mix con canciones parecidas.', style: style),
+          Text('• El link de una canción: Rynox arma su Mix con canciones parecidas.', style: style),
           const SizedBox(height: 12),
           Text('En YouTube abre la playlist o el Mix → Compartir → Copiar enlace, '
               'y pégalo aquí.', style: style),

@@ -44,22 +44,24 @@ class AppUpdateInfo {
   });
 }
 
-/// Automatic self-update from softwarescobedo.com.mx (`apolo_latest.php`).
+/// Automatic self-update from GitHub Releases (`rigoxjz/RYNOX`).
 ///
 /// Flow (no user action needed):
 ///  1. On startup and every 6 h, ask the server for the latest published APK.
 ///  2. If its versionCode is higher, download it in the background to private
 ///     storage and verify its SHA-256.
 ///  3. Install it through PackageInstaller at a moment that doesn't interrupt
-///     the user: when Apolo goes to background and nothing is playing (or right
+///     the user: when Rynox goes to background and nothing is playing (or right
 ///     away if the release is marked as mandatory). On Android 12+ the system
 ///     installs it silently; older versions show one "Update" confirmation.
 /// Updates are signed with the same permanent key, so they never conflict.
 class UpdateDao {
   /// Fallback only; the real installed version comes from the platform.
   static const String _fallbackVersion = '0.0.5';
+  /// GitHub repository (owner/name) whose latest Release feeds the updater.
+  static const String githubRepo = 'rigoxjz/RYNOX';
   static const String latestEndpoint =
-      'https://softwarescobedo.com.mx/api_validacion/apolo_latest.php';
+      'https://api.github.com/repos/$githubRepo/releases/latest';
   static const MethodChannel _channel = MethodChannel('apolo/updater');
   static const String _permissionAskedName = 'apolo_update_permission_asked.flag';
 
@@ -92,31 +94,59 @@ class UpdateDao {
     try {
       final resp = await httpClient.get(
         Uri.parse(latestEndpoint),
-        headers: {'User-Agent': 'Apolo-Music/$_currentVersion'},
+        headers: {
+          'User-Agent': 'Rynox/$_currentVersion',
+          'Accept': 'application/vnd.github+json',
+        },
       ).timeout(const Duration(seconds: 10));
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(resp.body) as Map<String, dynamic>;
-      if (data['status'] != 'ok') return null;
+      if (data['draft'] == true || data['prerelease'] == true) return null;
 
-      final version = (data['version'] as String? ?? '').trim();
-      final code = (data['version_code'] as num?)?.toInt() ?? 0;
-      final url = (data['url'] as String? ?? '').trim();
-      final sha = (data['sha256'] as String? ?? '').trim().toLowerCase();
-      if (version.isEmpty || url.isEmpty || sha.length != 64) return null;
+      // Tag like "v1.0.6" or "1.0.6".
+      final version =
+          (data['tag_name'] as String? ?? '').trim().replaceFirst(RegExp(r'^[vV]'), '');
+      if (version.isEmpty || !_isNewer(version, _currentVersion)) return null;
 
-      final newer = _currentVersionCode > 0 && code > 0
-          ? code > _currentVersionCode
-          : _isNewer(version, _currentVersion);
-      if (!newer) return null;
+      final assets = (data['assets'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      final apk = assets.firstWhere(
+        (a) => (a['name'] as String? ?? '').toLowerCase().endsWith('.apk'),
+        orElse: () => const {},
+      );
+      final url = (apk['browser_download_url'] as String? ?? '').trim();
+      if (url.isEmpty) return null;
+
+      // SHA-256: GitHub's asset digest ("sha256:<hex>"), or a "<apk>.sha256" asset.
+      var sha = '';
+      final digest = (apk['digest'] as String? ?? '').trim().toLowerCase();
+      if (digest.startsWith('sha256:')) sha = digest.substring(7);
+      if (sha.length != 64) {
+        final shaAsset = assets.firstWhere(
+          (a) => (a['name'] as String? ?? '') == '${apk['name']}.sha256',
+          orElse: () => const {},
+        );
+        final shaUrl = (shaAsset['browser_download_url'] as String? ?? '').trim();
+        if (shaUrl.isNotEmpty) {
+          final r = await httpClient
+              .get(Uri.parse(shaUrl))
+              .timeout(const Duration(seconds: 10));
+          if (r.statusCode == 200) {
+            sha = r.body.trim().split(RegExp(r'\s+')).first.toLowerCase();
+          }
+        }
+      }
+      if (sha.length != 64) return null; // never install an unverified APK
 
       return AppUpdateInfo(
         version: version,
-        versionCode: code,
-        releaseNotes: (data['notas'] as String? ?? '').trim(),
+        versionCode: 0,
+        releaseNotes: (data['body'] as String? ?? '').trim(),
         downloadUrl: url,
         sha256: sha,
-        sizeBytes: (data['tamano_bytes'] as num?)?.toInt() ?? 0,
-        mandatory: data['obligatoria'] == true,
+        sizeBytes: (apk['size'] as num?)?.toInt() ?? 0,
+        mandatory: false,
       );
     } catch (_) {
       return null;
@@ -221,7 +251,7 @@ class UpdateDao {
     }
   }
 
-  /// One-time sheet asking to allow "Install unknown apps" for Apolo, which
+  /// One-time sheet asking to allow "Install unknown apps" for Rynox, which
   /// is what makes future updates install with no prompts at all.
   static Future<void> maybeAskInstallPermission(BuildContext context) async {
     if (!Platform.isAndroid || await canInstallSilently()) return;
@@ -238,7 +268,7 @@ class UpdateDao {
         content: const Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text(
-            'Para que Apolo se actualice solo cuando publiquemos una versión '
+            'Para que Rynox se actualice solo cuando publiquemos una versión '
             'nueva, activa "Permitir de esta fuente" en la siguiente pantalla.',
           ),
         ),
@@ -279,7 +309,7 @@ class UpdateDao {
       lastPct = pct;
       download.value = UpdateDownloadState(info, UpdateDownloadPhase.downloading, p);
       unawaited(ProgressNotificationDao.updateProgress(
-        title: 'Actualizando Apolo a v${info.version}',
+        title: 'Actualizando Rynox a v${info.version}',
         text: '$pct %',
         progress: p,
       ));
@@ -291,7 +321,7 @@ class UpdateDao {
     }
     download.value = UpdateDownloadState(info, UpdateDownloadPhase.installing, 1);
     await ProgressNotificationDao.updateProgress(
-      title: 'Instalando Apolo v${info.version}',
+      title: 'Instalando Rynox v${info.version}',
       text: 'La app se reiniciará en unos segundos',
     );
     final ok = await install(apk);

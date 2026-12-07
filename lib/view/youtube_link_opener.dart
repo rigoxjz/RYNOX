@@ -9,7 +9,7 @@ import '../dto/track_dto.dart';
 import 'collection_view.dart';
 import 'youtube_import_view.dart';
 
-/// Opens a YouTube / YouTube Music link: a playlist opens in Apolo (where it
+/// Opens a YouTube / YouTube Music link: a playlist opens in Rynox (where it
 /// can be saved to the Library or downloaded), a Mix opens in "Importar de
 /// YouTube"; a song plays with its radio.
 class YoutubeLinkOpener {
@@ -93,7 +93,7 @@ class YoutubeLinkOpener {
       }
       return;
     }
-    // A single song: Apolo fills the queue with its radio.
+    // A single song: Rynox fills the queue with its radio.
     await player.playTrack(track);
   }
 

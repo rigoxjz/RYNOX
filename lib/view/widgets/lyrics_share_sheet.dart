@@ -130,7 +130,7 @@ class _LyricsShareSheetState extends State<LyricsShareSheet> {
         ShareParams(
           files: [XFile(file.path, mimeType: 'image/png')],
           text:
-              '${widget.track.title} · ${widget.track.artistLine} — escuchado en Apolo Music',
+              '${widget.track.title} · ${widget.track.artistLine} — escuchado en Rynox',
           sharePositionOrigin: box == null
               ? null
               : box.localToGlobal(Offset.zero) & box.size,
@@ -372,7 +372,7 @@ class _LyricCard extends StatelessWidget {
           ),
       const SizedBox(width: 7),
       Text(
-        'Apolo Music',
+        'Rynox',
         style: TextStyle(
           color: color,
           fontSize: 12,

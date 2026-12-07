@@ -43,7 +43,7 @@ enum LyricsDisplayStyle {
 
 enum LyricsProvider {
   custom('custom-user', 'Letra propia'),
-  community('apolo-community', 'Comunidad Apolo'),
+  community('apolo-community', 'Comunidad Rynox'),
   unisonRich('unison-richsynced', 'Unison (Sílaba)'),
   unisonWord('unison-wordsynced', 'Unison (Palabra)'),
   unisonSynced('unison-synced', 'Unison (Línea)'),
@@ -246,7 +246,7 @@ class LyricsExtrasDto {
   });
 }
 
-/// Lyrics uploaded by an Apolo user (apolo_letras.php). Shown only for songs
+/// Lyrics uploaded by an Rynox user (apolo_letras.php). Shown only for songs
 /// that have no lyrics from any other source.
 class CommunityLyricsDto {
   final int id;
@@ -310,7 +310,7 @@ class CommunityLyricsDto {
       rejectReason: json['motivo'] as String?,
       isMine: json['es_mia'] == true,
       authorName: ((author['nombre'] as String?) ?? '').trim().isEmpty
-          ? 'Usuario de Apolo'
+          ? 'Usuario de Rynox'
           : (author['nombre'] as String).trim(),
       authorAvatarUrl: author['avatar_url'] as String?,
       votesUp: (json['votos_pos'] as num?)?.toInt() ?? 0,

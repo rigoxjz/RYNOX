@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../app/apple_music_theme.dart';
 import '../../dao/storage_access_dao.dart';
 
-/// Explains why Apolo needs "All files access" and asks for it. With it,
+/// Explains why Rynox needs "All files access" and asks for it. With it,
 /// downloaded songs go to `Música/Apolo` and the local DB / profile backup to
 /// `Documentos/ApoloBackup`, so they survive uninstalling the app.
 class StorageAccessSheet {
@@ -133,7 +133,7 @@ class _StorageAccessSheetBodyState extends State<_StorageAccessSheetBody> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Apolo necesita el permiso "Acceso a todos los archivos" para '
+                'Rynox necesita el permiso "Acceso a todos los archivos" para '
                 'guardar tus canciones en Música/Apolo y un respaldo de tu '
                 'perfil, foto, listas y configuración en Documentos/ApoloBackup.\n\n'
                 'Así, aunque desinstales la app o instales una versión nueva, '
@@ -149,7 +149,7 @@ class _StorageAccessSheetBodyState extends State<_StorageAccessSheetBody> {
                 const SizedBox(height: 14),
                 const Text(
                   'No se concedió el permiso. Activa "Permitir acceso para '
-                  'administrar todos los archivos" para Apolo y vuelve.',
+                  'administrar todos los archivos" para Rynox y vuelve.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppleMusicTheme.accent,

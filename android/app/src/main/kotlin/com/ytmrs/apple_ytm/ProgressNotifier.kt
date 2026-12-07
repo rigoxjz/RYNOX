@@ -41,7 +41,7 @@ object ProgressNotifier {
             "Descargas",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Progreso de canciones, playlists y actualizaciones de Apolo"
+            description = "Progreso de canciones, playlists y actualizaciones de Rynox"
             setShowBadge(false)
         }
         nm.createNotificationChannel(channel)

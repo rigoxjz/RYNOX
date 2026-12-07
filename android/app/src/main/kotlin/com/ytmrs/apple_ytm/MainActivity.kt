@@ -157,7 +157,7 @@ class MainActivity : AudioServiceActivity() {
                         CommunityNotifier.show(
                             applicationContext,
                             call.argument<Int>("id") ?: 0,
-                            call.argument<String>("title") ?: "Apolo",
+                            call.argument<String>("title") ?: "Rynox",
                             call.argument<String>("body") ?: "",
                             call.argument<String>("videoId"),
                             call.argument<String>("songTitle"),
@@ -174,7 +174,7 @@ class MainActivity : AudioServiceActivity() {
         // Download / update progress in the notification shade (see ProgressNotifier).
         ProgressNotifier.channel = MethodChannel(messenger, PROGRESS_CHANNEL).apply {
             setMethodCallHandler { call, result ->
-                val title = call.argument<String>("title") ?: "Apolo"
+                val title = call.argument<String>("title") ?: "Rynox"
                 val text = call.argument<String>("text") ?: ""
                 val progress = call.argument<Double>("progress")
                 when (call.method) {

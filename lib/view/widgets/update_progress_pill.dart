@@ -6,7 +6,7 @@ import '../../app/apple_music_theme.dart';
 import '../../dao/update_dao.dart';
 
 /// Small floating capsule at the top of the screen while a manual update
-/// downloads, so the user can keep using Apolo (replaces the blocking dialog).
+/// downloads, so the user can keep using Rynox (replaces the blocking dialog).
 class UpdateProgressPill extends StatelessWidget {
   const UpdateProgressPill({super.key});
 

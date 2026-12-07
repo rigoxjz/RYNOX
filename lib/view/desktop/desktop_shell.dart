@@ -177,7 +177,7 @@ class _Sidebar extends StatelessWidget {
                 SvgPicture.asset('iconos-svg/app/icono-app.svg', width: 28, height: 28),
                 const SizedBox(width: 10),
                 Text(
-                  'Apolo',
+                  'Rynox',
                   style: TextStyle(
                     color: AppleMusicTheme.labelPrimary(context),
                     fontSize: 20,

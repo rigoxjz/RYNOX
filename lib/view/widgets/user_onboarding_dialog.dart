@@ -11,7 +11,7 @@ import '../../dao/backup_dao.dart';
 
 /// Mandatory first-run profile setup. Requires a username; the gallery-picked
 /// avatar photo is optional. Informs the user that the name (and the photo, if
-/// added) are sent to softwarescobedo.com.mx for app usage statistics.
+/// added) stay on the device (cloud backup only when signed in).
 class UserOnboardingDialog {
   static const String _flagName = 'apolo_user_setup.flag';
 
@@ -314,7 +314,7 @@ class _UserOnboardingSheetState extends State<_UserOnboardingSheet> {
 
               const SizedBox(height: 14),
 
-              // Explicit telemetry & privacy notice
+              // Privacy notice
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -337,7 +337,7 @@ class _UserOnboardingSheetState extends State<_UserOnboardingSheet> {
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Tu nombre de usuario (y tu foto, si decides agregarla) se envían de forma segura a softwarescobedo.com.mx para estadísticas de uso de la app.',
+                        'Tu nombre y tu foto se guardan solo en este teléfono. Si más adelante inicias sesión, se respaldan en tu cuenta de Rynox. No se envían estadísticas de uso.',
                         style: TextStyle(
                           color: Color(0xCCFFFFFF),
                           fontSize: 12.5,

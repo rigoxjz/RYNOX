@@ -9,7 +9,7 @@ import 'player_controller.dart';
 /// Tells the user when their community lyrics are approved, rejected or
 /// withdrawn for review.
 ///
-/// Apolo asks the server (`accion=novedades`) when it starts, when it comes
+/// Rynox asks the server (`accion=novedades`) when it starts, when it comes
 /// back to the foreground (at most once a minute) and when the song changes
 /// (at most every 30 minutes). Each status is notified only once: after showing the
 /// notification the app confirms it (`novedades_vistas`), and the server only
@@ -18,7 +18,7 @@ class CommunityNoticeController {
   /// Song changes (often in the background) check at most this often...
   static const Duration _minInterval = Duration(minutes: 30);
 
-  /// ...opening Apolo or coming back to it, this often.
+  /// ...opening Rynox or coming back to it, this often.
   static const Duration _minForegroundInterval = Duration(minutes: 1);
 
   final CommunityLyricsDao _dao;
@@ -104,7 +104,7 @@ class CommunityNoticeController {
       case 'aprobada':
         return (
           '🎶 ¡Tu letra fue aprobada!',
-          'Tu letra de $song ya la ven todos en Apolo. ¡Gracias por compartirla!',
+          'Tu letra de $song ya la ven todos en Rynox. ¡Gracias por compartirla!',
         );
       case 'rechazada':
         final reason = n.rejectReason?.trim() ?? '';
@@ -115,7 +115,7 @@ class CommunityNoticeController {
       default: // en_revision
         return (
           'Tu letra se retiró para revisión',
-          'Tu letra de $song recibió varios votos en contra. El equipo de Apolo la revisará de nuevo.',
+          'Tu letra de $song recibió varios votos en contra. El equipo de Rynox la revisará de nuevo.',
         );
     }
   }

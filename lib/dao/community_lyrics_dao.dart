@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../dto/lyrics_dto.dart';
 import '../dto/track_dto.dart';
-import 'telemetry_dao.dart';
+import 'client_id_dao.dart';
 import 'update_dao.dart';
 
 /// Community lyrics on Software Escobedo's server (`apolo_letras.php`,
@@ -60,7 +60,7 @@ class CommunityLyricsDao {
       'titulo': track.title,
       'artista': track.artistLine,
       'duracion_s': track.durationSeconds ?? 0,
-      'client_id': await TelemetryDao.loadOrCreateClientId(),
+      'client_id': await ClientIdDao.loadOrCreate(),
     });
     final letra = data['letra'];
     return letra is Map
@@ -80,7 +80,7 @@ class CommunityLyricsDao {
       'artista': track.artistLine,
       'duracion_s': track.durationSeconds ?? 0,
       'lrc': lrc,
-      'client_id': await TelemetryDao.loadOrCreateClientId(),
+      'client_id': await ClientIdDao.loadOrCreate(),
       'nombre_usuario': userName,
       'app_version': UpdateDao.currentVersion,
     });
@@ -93,7 +93,7 @@ class CommunityLyricsDao {
   Future<List<CommunityLyricsNoticeDto>> notices() async {
     final data = await _post({
       'accion': 'novedades',
-      'client_id': await TelemetryDao.loadOrCreateClientId(),
+      'client_id': await ClientIdDao.loadOrCreate(),
     });
     return (data['letras'] as List<dynamic>? ?? const [])
         .whereType<Map>()
@@ -106,7 +106,7 @@ class CommunityLyricsDao {
     if (seen.isEmpty) return;
     await _post({
       'accion': 'novedades_vistas',
-      'client_id': await TelemetryDao.loadOrCreateClientId(),
+      'client_id': await ClientIdDao.loadOrCreate(),
       'letras': [
         for (final n in seen) {'id': n.id, 'estado': n.status},
       ],
@@ -119,7 +119,7 @@ class CommunityLyricsDao {
       'accion': 'votar',
       'letra_id': lyricsId,
       'voto': vote,
-      'client_id': await TelemetryDao.loadOrCreateClientId(),
+      'client_id': await ClientIdDao.loadOrCreate(),
     });
     return (
       (data['votos_pos'] as num?)?.toInt() ?? 0,

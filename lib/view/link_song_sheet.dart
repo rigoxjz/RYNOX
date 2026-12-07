@@ -11,7 +11,7 @@ import '../dto/track_dto.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/track_tile.dart';
 
-/// Sheet opened from a TikTok link (pasted in Buscar or shared to Apolo):
+/// Sheet opened from a TikTok link (pasted in Buscar or shared to Rynox):
 /// shows the song of the video with Reproducir / Descargar.
 class LinkSongSheet extends StatefulWidget {
   final String text;

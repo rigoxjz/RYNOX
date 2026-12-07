@@ -138,7 +138,7 @@ class _SettingsViewState extends State<SettingsView> {
         builder: (ctx) => CupertinoAlertDialog(
           title: const Text('Ojo con la tarjeta SD'),
           content: const Text(
-              'Android solo deja a Apolo guardar en su carpeta de la tarjeta. '
+              'Android solo deja a Rynox guardar en su carpeta de la tarjeta. '
               'Si desinstalas la app, esas canciones se borran.'),
           actions: [
             CupertinoDialogAction(
@@ -548,7 +548,7 @@ class _SettingsViewState extends State<SettingsView> {
               const SizedBox(height: 16),
               Center(
                 child: Text(
-                  'Apolo Music · Versión ${UpdateDao.currentVersion}',
+                  'Rynox · Versión ${UpdateDao.currentVersion}',
                   style: TextStyle(
                     color: AppleMusicTheme.labelSecondary(context),
                     fontSize: 12.5,

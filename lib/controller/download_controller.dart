@@ -433,7 +433,7 @@ class DownloadController extends ChangeNotifier {
     return recovered;
   }
 
-  /// Imports downloaded songs, covers, and lyrics from previous Apolo versions.
+  /// Imports downloaded songs, covers, and lyrics from previous Rynox versions.
   Future<int> importFromOtherVersions() async {
     final count = await _downloadDao.importFromOtherVersions();
     if (count > 0) {

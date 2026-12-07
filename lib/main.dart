@@ -32,7 +32,6 @@ import 'dao/playlist_dao.dart';
 import 'dao/profile_dao.dart';
 import 'dao/storage_access_dao.dart';
 import 'dao/stream_dao.dart';
-import 'dao/telemetry_dao.dart';
 import 'dao/update_dao.dart';
 import 'dao/ytm_dao.dart';
 import 'view/root_shell.dart';
@@ -60,9 +59,9 @@ Future<void> main() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId:
           'mx.com.softwarescobedo.apolo.channel.audio',
-      androidNotificationChannelName: 'Apolo',
+      androidNotificationChannelName: 'Rynox',
       androidNotificationChannelDescription:
-          'Controles de reproducción de Apolo',
+          'Controles de reproducción de Rynox',
       androidNotificationIcon: 'drawable/ic_stat_apolo',
       androidNotificationOngoing: false,
       androidStopForegroundOnPause: true,
@@ -97,7 +96,6 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
   late final DownloadDao _downloadDao;
   late final PlaylistDao _playlistDao;
   late final ProfileDao _profileDao;
-  late final TelemetryDao _telemetryDao;
 
   // Controllers (MVC)
   late final HomeController _homeController;
@@ -150,11 +148,6 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
       _playerController,
       _profileController,
     );
-    _telemetryDao = TelemetryDao(
-      _playerController,
-      _profileController,
-      _downloadController,
-    );
 
     _noticeController = CommunityNoticeController(_playerController);
 
@@ -201,7 +194,6 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
       profiles: _profileController,
     );
     await EasterEggDao.load();
-    _telemetryDao.start();
     unawaited(_noticeController.start());
     _homeController.refreshRecommendations(
       profileName: _profileController.activeProfile.name,
@@ -230,7 +222,6 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _telemetryDao.setAppForeground(state == AppLifecycleState.resumed);
     if (state == AppLifecycleState.resumed) {
       _noticeController.onAppResumed();
       CloudSyncController.instance.onAppResumed();
@@ -240,7 +231,6 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _telemetryDao.dispose();
     _noticeController.dispose();
     _playerController.removeListener(_syncFavoriteStar);
     _playlistController.removeListener(_syncFavoriteStar);
@@ -264,7 +254,7 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
     return PlaylistScope(
       controller: _playlistController,
       child: CupertinoApp(
-        title: 'Apolo',
+        title: 'Rynox',
         debugShowCheckedModeBanner: false,
         theme: AppleMusicTheme.darkTheme,
         home: RootShell(
@@ -277,7 +267,6 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
           profileController: _profileController,
           historyController: _historyController,
           initFuture: _initFuture,
-          onPromoPlay: _telemetryDao.trackPromoPlay,
         ),
       ),
     );

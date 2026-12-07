@@ -173,7 +173,7 @@ Future<void> shareLyricsWithCommunity(
       title: const Text('¿Compartir con la comunidad?'),
       content: const Text(
         '\nTu letra aparecerá con tu nombre y foto de perfil para quienes escuchen '
-        'esta canción. Antes de publicarse la revisa el equipo de Apolo.',
+        'esta canción. Antes de publicarse la revisa el equipo de Rynox.',
       ),
       actions: [
         CupertinoDialogAction(

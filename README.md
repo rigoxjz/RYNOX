@@ -114,55 +114,9 @@
 
 ---
 
-## Telemetría: Qué, Cómo y Por Qué
+## Privacidad
 
-Apolo Music integra telemetría ligera y anónima orientada exclusivamente a mejorar la estabilidad y calidad del reproductor:
-
-- **¿Para qué se usa?** Para conocer la adopción real de la app, medir tiempo de reproducción vs. pantalla activa y detectar patrones de uso (online vs. offline) que guíen mejoras de rendimiento.
-- **¿Cómo funciona?** Al abrir la app por primera vez genera un `client_id` UUID aleatorio local **sin datos personales** (no pide correo, teléfono ni cuenta). Envía un resumen ligero en JSON por HTTPS al servidor de Software Escobedo; si estás sin conexión, se omite silenciosamente sin afectar la reproducción.
-- **¿Por qué la incluimos?** Al ser un proyecto independiente, las métricas agregadas permiten optimizar caché, calidad de audio y experiencia offline con total transparencia.
-
----
-
-<details>
-<summary><strong>Para desarrolladores: Requisitos, Compilación y Arquitectura</strong></summary>
-
-### Requisitos Previos
-
-- **Flutter SDK** (`>= 3.14.0` / Dart SDK `^3.14.0`)
-- **Android SDK** (API 24+ recomendado, Java 17)
-- Un dispositivo Android o emulador configurado
-
-### Instalación y Ejecución
-
-```bash
-# 1. Clonar el repositorio
-git clone https://github.com/RicardoSync/Apolo-Music.git
-cd Apolo-Music
-
-# 2. Instalar dependencias
-flutter pub get
-
-# 3. Ejecutar en dispositivo conectado
-flutter run
-
-# 4. Compilar APK de producción (release)
-flutter build apk --release
-```
-
-### Pruebas
-
-```bash
-flutter test
-```
-
-### Documentación Técnica
-
-Consulta la documentación completa de la arquitectura (DTO, DAO, Controller, Views y configuración Android) en [docs/ARQUITECTURA_APP.md](docs/ARQUITECTURA_APP.md).
-
-</details>
-
----
+Rynox no envía telemetría, estadísticas de uso ni reportes de errores. Con sesión iniciada, tus datos se respaldan en tu cuenta de Supabase; sin sesión, todo queda en el teléfono. Las únicas conexiones propias son las actualizaciones (GitHub Releases de `rigoxjz/RYNOX`) y las letras de la comunidad.
 
 ## Créditos y Reconocimientos
 

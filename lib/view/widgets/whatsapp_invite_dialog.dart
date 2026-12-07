@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/apple_music_theme.dart';
 
-/// Official Apolo Music / Software Escobedo WhatsApp Channel helper and
+/// Official Rynox / Software Escobedo WhatsApp Channel helper and
 /// first-launch community invitation modal.
 class WhatsAppCommunity {
   static const String channelUrl =
@@ -30,7 +30,7 @@ class WhatsAppCommunity {
   }
 
   /// Shows a friendly invitation to join the official WhatsApp Channel the very
-  /// first time the user opens Apolo Music.
+  /// first time the user opens Rynox.
   static Future<void> maybeShowFirstLaunchInvite(BuildContext context) async {
     try {
       final appDir = await getApplicationDocumentsDirectory();
@@ -129,7 +129,7 @@ class _WhatsAppInviteSheet extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           const Text(
-            '¡Bienvenido a Apolo Music!',
+            '¡Bienvenido a Rynox!',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: CupertinoColors.white,

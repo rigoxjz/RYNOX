@@ -118,7 +118,7 @@ class _FeedbackViewState extends State<FeedbackView> {
           padding: const EdgeInsets.fromLTRB(20, 112, 20, 140),
           children: [
             Text(
-              'Tu opinión mejora Apolo',
+              'Tu opinión mejora Rynox',
               style: TextStyle(
                 color: primary,
                 fontSize: 26,
@@ -282,7 +282,7 @@ class _FeedbackViewState extends State<FeedbackView> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Se adjuntará automáticamente la versión de Apolo (${UpdateDao.currentVersion}) para ayudarte más rápido.',
+              'Se adjuntará automáticamente la versión de Rynox (${UpdateDao.currentVersion}) para ayudarte más rápido.',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppleMusicTheme.labelTertiaryDark,

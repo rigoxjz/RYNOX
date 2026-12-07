@@ -135,7 +135,7 @@ class PlayerController extends ChangeNotifier {
 
   late final SleepTimerController sleepTimer = SleepTimerController(this);
 
-  /// Android system equalizer applied to everything Apolo plays.
+  /// Android system equalizer applied to everything Rynox plays.
   late final EqualizerController equalizer =
       EqualizerController(_audioHandler.equalizer);
 

@@ -18,7 +18,7 @@ import 'local_playlist_view.dart';
 import 'widgets/artwork_image.dart';
 
 /// "Importar de Spotify / Apple Music (Beta)": paste a public playlist link,
-/// Apolo finds every song on YouTube Music and saves it as a library playlist.
+/// Rynox finds every song on YouTube Music and saves it as a library playlist.
 class SpotifyImportView extends StatefulWidget {
   final YtmDao ytmDao;
   final PlaylistController playlists;
@@ -28,7 +28,7 @@ class SpotifyImportView extends StatefulWidget {
   /// Which service the screen explains (any supported link still works).
   final ImportSource source;
 
-  /// Link to start with (e.g. shared to Apolo).
+  /// Link to start with (e.g. shared to Rynox).
   final String? initialLink;
 
   const SpotifyImportView({
@@ -242,7 +242,7 @@ class _SpotifyImportViewState extends State<SpotifyImportView> {
                   ? '1. En Apple Music abre la playlist → ••• → Compartir → Copiar.'
                   : '1. En Spotify abre la playlist → ••• → Compartir → Copiar enlace.',
               style: style),
-          Text('2. Pégalo aquí. Apolo busca cada canción en su catálogo.', style: style),
+          Text('2. Pégalo aquí. Rynox busca cada canción en su catálogo.', style: style),
           Text('3. Revisa las dudosas y guárdala en tu Biblioteca.', style: style),
           const SizedBox(height: 12),
           Text(

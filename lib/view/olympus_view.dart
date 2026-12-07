@@ -13,10 +13,10 @@ import '../dao/network_dao.dart';
 import '../dto/track_dto.dart';
 
 /// Easter egg behind 7 taps on the logo in "Información": "El despertar de
-/// Apolo". A short story: in the dark, a young listener searches everywhere
+/// Rynox". A short story: in the dark, a young listener searches everywhere
 /// for their music and nothing fits — until a golden note calls them. Boom:
 /// one of the user's most played songs starts, the sun rises between Greek
-/// columns and Apolo's logo draws itself in gold inside a laurel wreath.
+/// columns and Rynox's logo draws itself in gold inside a laurel wreath.
 /// The twist: that young listener was the user. Afterwards the logo can be
 /// played like a lyre.
 class OlympusView extends StatefulWidget {
@@ -363,7 +363,7 @@ class _OlympusViewState extends State<OlympusView>
                 child: Column(
                   children: [
                     Text(
-                      'Toca o desliza sobre el logo de Apolo',
+                      'Toca o desliza sobre el logo de Rynox',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: const Color(0xFFFFE7A8).withValues(
@@ -386,7 +386,7 @@ class _OlympusViewState extends State<OlympusView>
                         const SizedBox(width: 8),
                         const Flexible(
                           child: Text(
-                            'Apolo Music · Ing. Rigo Jimenez',
+                            'Rynox · Ing. Rigo Jimenez',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
@@ -975,7 +975,7 @@ class _OlympusPainter extends CustomPainter {
     }
   }
 
-  /// Apolo's logo: traced in gold, then filled, breathing; taps make it
+  /// Rynox's logo: traced in gold, then filled, breathing; taps make it
   /// bounce and send out rings.
   void _logo(Canvas canvas) {
     final draw = _p(_T.logoDraw, _T.logoDrawDur, Curves.easeInOut);

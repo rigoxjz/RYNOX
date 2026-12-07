@@ -157,14 +157,14 @@ class _RootShellState extends State<RootShell> {
         freshInstall: !wasSetUp,
       );
       if (!mounted) return;
-      // Apolo opened from "Compartir" (e.g. a TikTok link).
+      // Rynox opened from "Compartir" (e.g. a TikTok link).
       final shared = await ShareIntentDao.takeSharedText();
       if (shared != null && mounted) _handleShared(shared);
       if (!mounted) return;
       await RecoverSongsPrompt.maybeShow(context, widget.downloadController);
       _scheduleNextAuthorPromo(initial: true);
       if (!mounted) return;
-      // Silent self-updates from softwarescobedo.com.mx (see AutoUpdater).
+      // Silent self-updates from GitHub Releases (see AutoUpdater).
       await UpdateDao.maybeAskInstallPermission(context);
       _autoUpdater = AutoUpdater(
         isPlaying: () => widget.playerController.isPlaying,
@@ -173,7 +173,7 @@ class _RootShellState extends State<RootShell> {
     });
   }
 
-  /// Text shared to Apolo: a YouTube link opens the playlist or plays the
+  /// Text shared to Rynox: a YouTube link opens the playlist or plays the
   /// song, a TikTok link opens "Canción del TikTok"; any other text is
   /// searched in Buscar.
   void _handleShared(String text) {

@@ -52,7 +52,7 @@ class LocalMusicController extends ChangeNotifier {
   Future<bool> addFolder() async {
     _error = null;
     if (!await StorageAccessDao.hasAccess() && !await StorageAccessDao.requestAccess()) {
-      _error = 'Apolo necesita permiso para leer tus archivos de música.';
+      _error = 'Rynox necesita permiso para leer tus archivos de música.';
       notifyListeners();
       return false;
     }
@@ -79,7 +79,7 @@ class LocalMusicController extends ChangeNotifier {
   Future<bool> addWholePhone() async {
     _error = null;
     if (!await StorageAccessDao.hasAccess() && !await StorageAccessDao.requestAccess()) {
-      _error = 'Apolo necesita permiso para leer tus archivos de música.';
+      _error = 'Rynox necesita permiso para leer tus archivos de música.';
       notifyListeners();
       return false;
     }

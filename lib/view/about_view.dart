@@ -11,10 +11,10 @@ import '../dao/update_dao.dart';
 import 'feedback_view.dart';
 import 'olympus_view.dart';
 
-/// iOS / Apple Music-style "Información" screen for Apolo Music
+/// iOS / Apple Music-style "Información" screen for Rynox
 /// (desarrollado por Ing. Rigo Jimenez).
 class AboutView extends StatefulWidget {
-  /// For the hidden "El despertar de Apolo" (7 taps on the logo).
+  /// For the hidden "El despertar de Rynox" (7 taps on the logo).
   final PlayerController? player;
   final PlayHistoryController? history;
   final DownloadController? downloads;
@@ -65,7 +65,7 @@ class _AboutViewState extends State<AboutView> {
 
   static const int _tapsToWake = 7;
 
-  /// 7 quick taps on the logo wake Apolo up. From the 4th tap on, a hint
+  /// 7 quick taps on the logo wake Rynox up. From the 4th tap on, a hint
   /// counts down (like Android's developer options).
   void _onLogoTap() {
     final now = DateTime.now();
@@ -93,7 +93,7 @@ class _AboutViewState extends State<AboutView> {
       _logoHint = _logoTaps < 4
           ? null
           : left == 1
-          ? 'Un toque más y despiertas a Apolo…'
+          ? 'Un toque más y despiertas a Rynox…'
           : 'Estás a $left toques de algo legendario';
     });
   }
@@ -154,7 +154,7 @@ class _AboutViewState extends State<AboutView> {
       child: ListView(
         padding: const EdgeInsets.only(top: 108, bottom: 140),
         children: [
-          // App Icon & Brand Hero (using official Apolo SVG logos)
+          // App Icon & Brand Hero (using official Rynox SVG logos)
           Column(
             children: [
               GestureDetector(
@@ -435,7 +435,7 @@ class _AboutViewState extends State<AboutView> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Apolo Music',
+                  'Rynox',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: tertiary, fontSize: 12),
                 ),
@@ -448,7 +448,7 @@ class _AboutViewState extends State<AboutView> {
   }
 }
 
-/// Official Apolo app icon badge using `iconos-svg/app/icono-app.svg`.
+/// Official Rynox app icon badge using `iconos-svg/app/icono-app.svg`.
 class _ApoloLogoBadge extends StatelessWidget {
   const _ApoloLogoBadge();
 
