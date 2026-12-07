@@ -57,7 +57,7 @@ class AppUpdateInfo {
 /// Updates are signed with the same permanent key, so they never conflict.
 class UpdateDao {
   /// Fallback only; the real installed version comes from the platform.
-  static const String _fallbackVersion = '1.0.6';
+  static const String _fallbackVersion = '1.0.7';
   /// GitHub repository (owner/name) whose latest Release feeds the updater.
   static const String githubRepo = 'rigoxjz/RYNOX';
   static const String latestEndpoint =
