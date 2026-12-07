@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +17,7 @@ import 'widgets/artwork_image.dart';
 import 'widgets/download_indicator.dart';
 import 'widgets/equalizer_sheet.dart';
 import 'widgets/sleep_timer_sheet.dart';
-import 'widgets/swipe_artwork_carousel.dart';
+import 'widgets/track_context_menu.dart';
 import 'widgets/favorite_star_button.dart';
 import 'widgets/volume_slider.dart';
 
@@ -265,6 +266,26 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
+                        if (_mode == _NowPlayingMode.artwork)
+                          Positioned.fill(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 450),
+                              child: SizedBox.expand(
+                                key: ValueKey(track.id),
+                                child: FittedBox(
+                                  fit: BoxFit.cover,
+                                  clipBehavior: Clip.hardEdge,
+                                  child: ArtworkImage(
+                                    thumbs: track.thumbs,
+                                    localCoverPath: null,
+                                    size: 1000,
+                                    borderRadius: 0,
+                                    cdnPx: 1000,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         if (CanvasBackground.supported)
                           Positioned.fill(
                             child: CanvasBackground(
@@ -277,6 +298,25 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                               },
                             ),
                           ),
+                        if (_mode == _NowPlayingMode.artwork)
+                          const Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0x80000000),
+                                    Color(0x00000000),
+                                    Color(0x00000000),
+                                    Color(0xB3000000),
+                                    Color(0xF2000000),
+                                  ],
+                                  stops: [0.0, 0.16, 0.48, 0.76, 1.0],
+                                ),
+                              ),
+                            ),
+                          ),
                         child!,
                       ],
                     ),
@@ -284,7 +324,17 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 },
                 child: CupertinoPageScaffold(
                   backgroundColor: CupertinoColors.transparent,
-                  child: Padding(
+                  child: _mode == _NowPlayingMode.artwork
+                      ? _buildArtworkLayout(
+                          context,
+                          track,
+                          downloaded,
+                          dlTask,
+                          playlists,
+                          topPad,
+                          bottomPad,
+                        )
+                      : Padding(
                     padding: EdgeInsets.only(
                       top: topPad + 8,
                       bottom: bottomPad + 12,
@@ -464,12 +514,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                         // Main body: Artwork OR Lyrics OR Queue
                         Expanded(
                           child: switch (_mode) {
-                            _NowPlayingMode.artwork => _buildArtworkStage(
-                              context,
-                              track,
-                              downloaded,
-                              dlTask,
-                            ),
+                            _NowPlayingMode.artwork => const SizedBox.shrink(),
                             _NowPlayingMode.lyrics => LyricsView(
                               player: widget.player,
                               lyrics: widget.lyrics,
@@ -517,184 +562,292 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
     );
   }
 
-  Widget _buildArtworkStage(
+  /// Full-bleed layout for the artwork mode: the cover fills the screen and
+  /// every control floats over it on glass buttons.
+  Widget _buildArtworkLayout(
     BuildContext context,
-    dynamic track,
+    TrackDto track,
     bool downloaded,
     DownloadTaskDto? dlTask,
+    PlaylistController? playlists,
+    double topPad,
+    double bottomPad,
   ) {
-    final screenW = MediaQuery.of(context).size.width;
-    final widthArt = (screenW - 56).clamp(220.0, 360.0);
+    final downloading = dlTask?.status == DownloadStatus.downloading ||
+        dlTask?.status == DownloadStatus.queued;
+    final stream = widget.player.currentStream;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Keep the cover from overflowing now that the volume slider takes
-        // extra vertical room on shorter screens.
-        final artSize = math.min(
-          widthArt,
-          math.max(160.0, constraints.maxHeight - 130.0),
-        );
-        return _buildArtworkStageContent(context, track, artSize);
-      },
-    );
-  }
-
-  Widget _buildArtworkStageContent(
-    BuildContext context,
-    dynamic track,
-    double artSize,
-  ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: EdgeInsets.only(top: topPad + 10, bottom: bottomPad + 14),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          // Hidden, not removed, while the Canvas plays: keeps the layout and
-          // the swipe-to-skip gesture.
-          AnimatedOpacity(
-            opacity: _canvasReady ? 0 : 1,
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeOut,
-            child: SwipeArtworkCarousel(player: widget.player, size: artSize),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 420),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [...previous, ?current],
-                  ),
-                  transitionBuilder: (child, anim) {
-                    final dir = widget.player.lastChangeDirection.toDouble();
-                    final incoming = child.key == ValueKey(track.id);
-                    final dx = (incoming ? 0.18 : -0.18) * (dir == 0 ? 0 : dir);
-                    return FadeTransition(
-                      opacity: anim,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: Offset(dx, dir == 0 ? 0.25 : 0),
-                          end: Offset.zero,
-                        ).animate(anim),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: Column(
-                    key: ValueKey(track.id),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        track.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: CupertinoColors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap:
-                            widget.onOpenArtist != null &&
-                                track.artistLine.isNotEmpty
-                            ? () => _handleArtistTap(context, track)
-                            : null,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                track.artistLine,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xCCFFFFFF),
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            if (widget.onOpenArtist != null &&
-                                track.artistLine.isNotEmpty) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                CupertinoIcons.chevron_forward,
-                                color: Color(0x99FFFFFF),
-                                size: 14,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
+          // Top bar: close (left) · collection pill · more options (right).
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                _GlassCircle(
+                  size: 46,
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const Icon(
+                    CupertinoIcons.chevron_down,
+                    color: CupertinoColors.white,
+                    size: 22,
                   ),
                 ),
-              ),
-              if (widget.player.currentStream != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                Expanded(child: Center(child: _buildCollectionPill(context))),
+                _GlassCircle(
+                  size: 46,
+                  onTap: () => showTrackContextMenu(
+                    context,
+                    track: track,
+                    playerController: widget.player,
+                    downloadController: widget.downloads,
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x26FFFFFF),
-                    borderRadius: BorderRadius.circular(6),
+                  child: const Icon(
+                    CupertinoIcons.ellipsis_vertical,
+                    color: CupertinoColors.white,
+                    size: 20,
                   ),
-                  child: Text(
-                    widget.player.currentStream!.isLocal
-                        ? 'OFFLINE'
-                        : (widget.player.currentStream!.isHls
-                              ? 'HLS HQ'
-                              : (widget.player.currentStream!.itag == 141
-                                    ? 'AAC 256k'
-                                    : (widget.player.currentStream!.isOpus
-                                          ? 'OPUS HQ'
-                                          : 'AAC 128k'))),
-                    style: const TextStyle(
-                      color: Color(0xDDFFFFFF),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
+                ),
+              ],
+            ),
+          ),
+
+          // The cover is the background: this empty area only listens for
+          // the swipe left / right that changes the song.
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: _onCoverSwipe,
+              child: const SizedBox.expand(),
+            ),
+          ),
+
+          _buildStatusBanners(),
+
+          // Title + artist (left) · download + quality (right).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 0, 18, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 420),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [...previous, ?current],
+                    ),
+                    transitionBuilder: (child, anim) {
+                      final dir = widget.player.lastChangeDirection.toDouble();
+                      final incoming = child.key == ValueKey(track.id);
+                      final dx = (incoming ? 0.18 : -0.18) * (dir == 0 ? 0 : dir);
+                      return FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: Offset(dx, dir == 0 ? 0.25 : 0),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Column(
+                      key: ValueKey(track.id),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: CupertinoColors.white,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap:
+                              widget.onOpenArtist != null &&
+                                  track.artistLine.isNotEmpty
+                              ? () => _handleArtistTap(context, track)
+                              : null,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  track.artistLine,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xB3FFFFFF),
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              if (widget.onOpenArtist != null &&
+                                  track.artistLine.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  CupertinoIcons.chevron_forward,
+                                  color: Color(0x99FFFFFF),
+                                  size: 15,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-            ],
-          ),
-          if (widget.player.statusHint != null && widget.player.error == null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: const Color(0x26FFFFFF),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CupertinoActivityIndicator(
-                    radius: 8,
-                    color: CupertinoColors.white,
-                  ),
+                const SizedBox(width: 10),
+                _GlassCircle(
+                  size: 46,
+                  active: downloaded,
+                  onTap: () {
+                    if (!downloaded && !downloading) {
+                      widget.downloads.downloadTrack(track);
+                    }
+                  },
+                  child: downloading && dlTask != null
+                      ? DownloadIndicator(
+                          task: dlTask,
+                          size: 24,
+                          color: CupertinoColors.white,
+                        )
+                      : Icon(
+                          downloaded
+                              ? CupertinoIcons.checkmark_alt
+                              : CupertinoIcons.arrow_down_to_line,
+                          color: CupertinoColors.white,
+                          size: 20,
+                        ),
+                ),
+                if (stream != null) ...[
                   const SizedBox(width: 8),
-                  Text(
-                    widget.player.statusHint!,
-                    style: const TextStyle(
-                      color: Color(0xEEFFFFFF),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
+                  _GlassPill(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          CupertinoIcons.chart_bar_alt_fill,
+                          color: CupertinoColors.white,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          stream.isLocal
+                              ? 'Offline'
+                              : (stream.isHls
+                                    ? 'HLS HQ'
+                                    : (stream.itag == 141
+                                          ? 'AAC 256k'
+                                          : (stream.isOpus
+                                                ? 'OPUS HQ'
+                                                : 'AAC 128k'))),
+                          style: const TextStyle(
+                            color: CupertinoColors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          _buildScrubber(),
+          const SizedBox(height: 10),
+          _buildGlassTransport(),
+          const SizedBox(height: 16),
+          _buildGlassActionRow(track, downloaded, dlTask, playlists),
+        ],
+      ),
+    );
+  }
+
+  /// Swipe on the cover: left = next song, right = previous.
+  void _onCoverSwipe(DragEndDetails d) {
+    final v = d.velocity.pixelsPerSecond.dx;
+    if (v < -350) {
+      HapticFeedback.mediumImpact();
+      widget.player.skipNext();
+    } else if (v > 350) {
+      HapticFeedback.mediumImpact();
+      widget.player.skipPrevious(restartIfPlayed: false);
+    }
+  }
+
+  Widget _buildCollectionPill(BuildContext context) {
+    final collection = widget.player.activeCollection;
+    if (collection == null || widget.onOpenActiveCollection == null) {
+      return const SizedBox.shrink();
+    }
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).pop();
+        widget.onOpenActiveCollection!();
+      },
+      child: _GlassPill(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              collection.isAlbum
+                  ? CupertinoIcons.music_albums_fill
+                  : CupertinoIcons.music_note_list,
+              size: 13,
+              color: const Color(0xDDFFFFFF),
+            ),
+            const SizedBox(width: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 110),
+              child: Text(
+                collection.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: CupertinoColors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          if (widget.player.error != null)
-            Container(
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "Buffering…" hint and the playback error with its retry button.
+  Widget _buildStatusBanners() {
+    final hint = widget.player.statusHint;
+    final error = widget.player.error;
+    if (hint == null && error == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(26, 0, 26, 10),
+      child: error != null
+          ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: const Color(0x33FF3B30),
@@ -711,7 +864,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      widget.player.error!,
+                      error,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -738,7 +891,244 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                   ),
                 ],
               ),
+            )
+          : Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0x26FFFFFF),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CupertinoActivityIndicator(
+                    radius: 8,
+                    color: CupertinoColors.white,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      hint!,
+                      style: const TextStyle(
+                        color: Color(0xEEFFFFFF),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+    );
+  }
+
+  /// Shuffle · previous · big glass play · next · repeat.
+  Widget _buildGlassTransport() {
+    final player = widget.player;
+    final repeat = player.repeat;
+    final busy = player.loadingTrack || player.isBuffering;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _PlaybackModeButton(
+            icon: CupertinoIcons.shuffle,
+            active: player.shuffle,
+            caption: null,
+            compact: false,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              player.toggleShuffle();
+            },
+          ),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              player.skipPrevious();
+            },
+            child: const SizedBox(
+              width: 56,
+              height: 56,
+              child: Icon(
+                CupertinoIcons.backward_fill,
+                color: CupertinoColors.white,
+                size: 34,
+              ),
+            ),
+          ),
+          _GlassCircle(
+            size: 78,
+            active: true,
+            onTap: () {
+              if (busy) return;
+              HapticFeedback.lightImpact();
+              player.togglePlayPause();
+            },
+            child: busy
+                ? const CupertinoActivityIndicator(
+                    radius: 14,
+                    color: CupertinoColors.white,
+                  )
+                : Icon(
+                    player.isPlaying
+                        ? CupertinoIcons.pause_fill
+                        : CupertinoIcons.play_fill,
+                    color: CupertinoColors.white,
+                    size: 38,
+                  ),
+          ),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              player.skipNext();
+            },
+            child: const SizedBox(
+              width: 56,
+              height: 56,
+              child: Icon(
+                CupertinoIcons.forward_fill,
+                color: CupertinoColors.white,
+                size: 34,
+              ),
+            ),
+          ),
+          _PlaybackModeButton(
+            icon: repeat.repeatsSong
+                ? CupertinoIcons.repeat_1
+                : CupertinoIcons.repeat,
+            active: repeat != PlaybackRepeatMode.off,
+            caption: switch (repeat) {
+              PlaybackRepeatMode.off => null,
+              PlaybackRepeatMode.all => 'Todo',
+              PlaybackRepeatMode.once => '1 vez',
+              PlaybackRepeatMode.one => 'Bucle',
+            },
+            compact: false,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              player.cycleRepeat();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Row of glass buttons: favorite · lyrics · sleep timer · equalizer ·
+  /// offline copy · queue.
+  Widget _buildGlassActionRow(
+    TrackDto track,
+    bool downloaded,
+    DownloadTaskDto? dlTask,
+    PlaylistController? playlists,
+  ) {
+    const double s = 48;
+    const icon = CupertinoColors.white;
+    final downloading = dlTask?.status == DownloadStatus.downloading ||
+        dlTask?.status == DownloadStatus.queued;
+    final isFav = playlists != null && playlists.isFavorite(track.id);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _GlassCircle(
+            size: s,
+            active: isFav,
+            onTap: playlists == null
+                ? null
+                : () => _toggleFavorite(track, playlists),
+            child: playlists == null
+                ? const Icon(CupertinoIcons.heart, color: icon, size: 22)
+                : FavoriteStarButton(
+                    isFavorite: isFav,
+                    downloading: dlTask?.status == DownloadStatus.downloading,
+                    downloadProgress: dlTask?.progress ?? 0.0,
+                    onTap: () => _toggleFavorite(track, playlists),
+                  ),
+          ),
+          _GlassCircle(
+            size: s,
+            active: _mode == _NowPlayingMode.lyrics,
+            onTap: () => setState(() {
+              _mode = _mode == _NowPlayingMode.lyrics
+                  ? _NowPlayingMode.artwork
+                  : _NowPlayingMode.lyrics;
+            }),
+            child: const Icon(
+              CupertinoIcons.quote_bubble_fill,
+              color: icon,
+              size: 22,
+            ),
+          ),
+          ListenableBuilder(
+            listenable: widget.player.sleepTimer,
+            builder: (context, _) {
+              final timer = widget.player.sleepTimer;
+              return _GlassCircle(
+                size: s,
+                active: timer.isActive,
+                onTap: () => SleepTimerSheet.show(context, timer),
+                child: timer.isActive
+                    ? Text(
+                        timer.isEndOfTrack ? 'Fin' : timer.label,
+                        style: const TextStyle(
+                          color: icon,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      )
+                    : const Icon(CupertinoIcons.moon_zzz, color: icon, size: 22),
+              );
+            },
+          ),
+          ListenableBuilder(
+            listenable: widget.player.equalizer,
+            builder: (context, _) => _GlassCircle(
+              size: s,
+              active: widget.player.equalizer.enabled,
+              onTap: () => EqualizerSheet.show(context, widget.player.equalizer),
+              child: const Icon(
+                CupertinoIcons.slider_horizontal_3,
+                color: icon,
+                size: 22,
+              ),
+            ),
+          ),
+          _GlassCircle(
+            size: s,
+            active: downloaded,
+            onTap: () {
+              if (!downloaded && !downloading) {
+                widget.downloads.downloadTrack(track);
+              }
+            },
+            child: downloading && dlTask != null
+                ? DownloadIndicator(task: dlTask, size: 24, color: icon)
+                : Icon(
+                    downloaded
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.cloud_download,
+                    color: icon,
+                    size: 22,
+                  ),
+          ),
+          _GlassCircle(
+            size: s,
+            active: _mode == _NowPlayingMode.queue,
+            onTap: () => setState(() {
+              _mode = _mode == _NowPlayingMode.queue
+                  ? _NowPlayingMode.artwork
+                  : _NowPlayingMode.queue;
+            }),
+            child: const Icon(CupertinoIcons.list_bullet, color: icon, size: 22),
+          ),
         ],
       ),
     );
@@ -1227,6 +1617,79 @@ class _ModeButton extends StatelessWidget {
           icon,
           size: 22,
           color: active ? CupertinoColors.white : const Color(0x99FFFFFF),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round frosted-glass button used by the full-bleed player.
+class _GlassCircle extends StatelessWidget {
+  final double size;
+  final Widget child;
+  final bool active;
+  final VoidCallback? onTap;
+
+  const _GlassCircle({
+    required this.size,
+    required this.child,
+    this.active = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active ? const Color(0x40FFFFFF) : const Color(0x1FFFFFFF),
+              border: Border.all(color: const Color(0x38FFFFFF), width: 0.8),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded frosted-glass capsule (quality badge, volume bar, collection).
+class _GlassPill extends StatelessWidget {
+  final double height;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  const _GlassPill({
+    required this.height,
+    required this.padding,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height / 2),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          height: height,
+          padding: padding,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0x1FFFFFFF),
+            borderRadius: BorderRadius.circular(height / 2),
+            border: Border.all(color: const Color(0x38FFFFFF), width: 0.8),
+          ),
+          child: child,
         ),
       ),
     );
