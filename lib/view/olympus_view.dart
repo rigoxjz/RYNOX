@@ -386,7 +386,7 @@ class _OlympusViewState extends State<OlympusView>
                         const SizedBox(width: 8),
                         const Flexible(
                           child: Text(
-                            'Apolo Music · Software Escobedo',
+                            'Apolo Music · Ing. Rigo Jimenez',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,

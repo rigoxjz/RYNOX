@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app/apple_music_theme.dart';
 import '../controller/download_controller.dart';
@@ -11,10 +10,9 @@ import '../dao/backup_dao.dart';
 import '../dao/update_dao.dart';
 import 'feedback_view.dart';
 import 'olympus_view.dart';
-import 'widgets/whatsapp_invite_dialog.dart';
 
-/// iOS / Apple Music-style "Información" screen for Apolo by Software Escobedo,
-/// crediting Ing. Richard García Escobedo, softwarescobedo.com.mx, and ytm-rs.
+/// iOS / Apple Music-style "Información" screen for Apolo Music
+/// (desarrollado por Ing. Rigo Jimenez).
 class AboutView extends StatefulWidget {
   /// For the hidden "El despertar de Apolo" (7 taps on the logo).
   final PlayerController? player;
@@ -54,8 +52,7 @@ class AboutView extends StatefulWidget {
 }
 
 class _AboutViewState extends State<AboutView> {
-  static const String _websiteUrl = 'https://softwarescobedo.com.mx';
-  static const String _ytmRsRepoUrl = 'https://github.com/grapedjuice/ytm-rs';
+  static const String _contact = '@i_amr1x';
   bool _copied = false;
   bool _checkingUpdate = false;
   bool _backingUp = false;
@@ -117,15 +114,6 @@ class _AboutViewState extends State<AboutView> {
     });
   }
 
-  Future<void> _openWebsite() async {
-    try {
-      await launchUrl(
-        Uri.parse(_websiteUrl),
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {}
-  }
-
   Future<void> _checkUpdates() async {
     if (_checkingUpdate) return;
     setState(() {
@@ -142,8 +130,8 @@ class _AboutViewState extends State<AboutView> {
     }
   }
 
-  Future<void> _copyRepoUrl() async {
-    await Clipboard.setData(const ClipboardData(text: _ytmRsRepoUrl));
+  Future<void> _copyContact() async {
+    await Clipboard.setData(const ClipboardData(text: _contact));
     if (!mounted) return;
     setState(() => _copied = true);
     await Future<void>.delayed(const Duration(seconds: 2));
@@ -234,7 +222,7 @@ class _AboutViewState extends State<AboutView> {
 
           const SizedBox(height: 28),
 
-          // WhatsApp Community Channel, Feedback & Updates Section
+          // Feedback & Updates Section
           CupertinoListSection.insetGrouped(
             backgroundColor: bg,
             header: Text(
@@ -245,47 +233,7 @@ class _AboutViewState extends State<AboutView> {
                 letterSpacing: 0.6,
               ),
             ),
-            footer: Text(
-              'Mantente al día con nuevas versiones, funciones y noticias de Apolo Music en nuestro canal oficial de WhatsApp.',
-              style: TextStyle(color: secondary, fontSize: 12),
-            ),
             children: [
-              CupertinoListTile.notched(
-                backgroundColor: surface,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                leadingSize: 40,
-                onTap: () => WhatsAppCommunity.openChannel(),
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: WhatsAppCommunity.whatsappGreen,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    CupertinoIcons.chat_bubble_2_fill,
-                    color: CupertinoColors.white,
-                    size: 21,
-                  ),
-                ),
-                title: Text(
-                  'Canal Oficial de WhatsApp',
-                  style: TextStyle(
-                    color: primary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                subtitle: Text(
-                  'Únete a la comunidad para novedades y avisos',
-                  style: TextStyle(color: secondary, fontSize: 13),
-                ),
-                trailing: const Icon(
-                  CupertinoIcons.arrow_up_right_square,
-                  color: WhatsAppCommunity.whatsappGreen,
-                  size: 20,
-                ),
-              ),
               CupertinoListTile.notched(
                 backgroundColor: surface,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -402,7 +350,7 @@ class _AboutViewState extends State<AboutView> {
             ],
           ),
 
-          // Software Escobedo Developer Card (with official SVG logos & website)
+          // Developer
           CupertinoListSection.insetGrouped(
             backgroundColor: bg,
             header: Text(
@@ -414,127 +362,48 @@ class _AboutViewState extends State<AboutView> {
               ),
             ),
             children: [
-              Container(
-                color: surface,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                child: Center(
-                  child: SvgPicture.asset(
-                    'iconos-svg/logo-softwarescobedo.svg',
-                    height: 52,
-                    colorFilter: ColorFilter.mode(primary, BlendMode.srcIn),
-                  ),
-                ),
-              ),
               CupertinoListTile.notched(
                 backgroundColor: surface,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 leadingSize: 44,
-                leading: const _SoftwareEscobedoIsotipo(),
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    color: AppleMusicTheme.accentSoft,
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.person_crop_circle_fill,
+                    color: AppleMusicTheme.accent,
+                    size: 26,
+                  ),
+                ),
                 title: Text(
-                  'Ing. Richard García Escobedo',
+                  'Ing. Rigo Jimenez',
                   style: TextStyle(
                     color: primary,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                subtitle: Text(
-                  'Software Escobedo',
-                  style: TextStyle(color: secondary, fontSize: 13.5),
-                ),
               ),
               CupertinoListTile.notched(
                 backgroundColor: surface,
-                onTap: _openWebsite,
+                onTap: _copyContact,
                 leading: const Icon(
-                  CupertinoIcons.globe,
+                  CupertinoIcons.at,
                   color: AppleMusicTheme.accent,
                 ),
                 title: Text(
-                  'Página oficial',
+                  'Contacto',
                   style: TextStyle(color: primary),
                 ),
                 subtitle: const Text(
-                  'softwarescobedo.com.mx',
+                  _contact,
                   style: TextStyle(
                     color: CupertinoColors.systemBlue,
                     fontSize: 13,
-                  ),
-                ),
-                trailing: Icon(
-                  CupertinoIcons.arrow_up_right_square,
-                  size: 18,
-                  color: secondary,
-                ),
-              ),
-            ],
-          ),
-
-          // Credits & Attribution to ytm-rs (fork / backend base)
-          CupertinoListSection.insetGrouped(
-            backgroundColor: bg,
-            header: Text(
-              'CRÉDITOS Y RECONOCIMIENTOS',
-              style: TextStyle(
-                color: secondary,
-                fontSize: 12,
-                letterSpacing: 0.6,
-              ),
-            ),
-            footer: Text(
-              'Apolo está desarrollado como una adaptación basada en ytm-rs (creado por grapedjuice y su comunidad bajo licencia GPL-3.0), utilizado como proyecto base y backend de referencia para ofrecer la mejor experiencia musical.',
-              style: TextStyle(color: secondary, fontSize: 12),
-            ),
-            children: [
-              CupertinoListTile(
-                backgroundColor: surface,
-                leading: const Icon(
-                  CupertinoIcons.sparkles,
-                  color: CupertinoColors.systemOrange,
-                ),
-                title: Text(
-                  'Proyecto Base / Fork',
-                  style: TextStyle(color: primary),
-                ),
-                additionalInfo: const Text(
-                  'ytm-rs',
-                  style: TextStyle(
-                    color: AppleMusicTheme.accent,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              CupertinoListTile(
-                backgroundColor: surface,
-                leading: const Icon(
-                  CupertinoIcons.person_2_fill,
-                  color: CupertinoColors.systemTeal,
-                ),
-                title: Text(
-                  'Autores de ytm-rs',
-                  style: TextStyle(color: primary),
-                ),
-                additionalInfo: Text(
-                  'grapedjuice & colaboradores',
-                  style: TextStyle(color: secondary, fontSize: 13),
-                ),
-              ),
-              CupertinoListTile.notched(
-                backgroundColor: surface,
-                onTap: _copyRepoUrl,
-                leading: const Icon(
-                  CupertinoIcons.link,
-                  color: CupertinoColors.systemBlue,
-                ),
-                title: Text(
-                  'Repositorio oficial de ytm-rs',
-                  style: TextStyle(color: primary),
-                ),
-                subtitle: const Text(
-                  _ytmRsRepoUrl,
-                  style: TextStyle(
-                    color: CupertinoColors.systemBlue,
-                    fontSize: 12.5,
                   ),
                 ),
                 trailing: Icon(
@@ -556,7 +425,7 @@ class _AboutViewState extends State<AboutView> {
             child: Column(
               children: [
                 Text(
-                  '© 2026 Software Escobedo · softwarescobedo.com.mx',
+                  '© 2026 Ing. Rigo Jimenez',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: secondary,
@@ -566,7 +435,7 @@ class _AboutViewState extends State<AboutView> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Ing. Richard García Escobedo · Apolo Music\nAgradecimientos especiales a ytm-rs y su comunidad open-source.',
+                  'Apolo Music',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: tertiary, fontSize: 12),
                 ),
@@ -617,42 +486,6 @@ class _ApoloLogoBadge extends StatelessWidget {
               BlendMode.srcIn,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Official Software Escobedo isotipo using `iconos-svg/isotipo-softwarescobedo.svg`.
-class _SoftwareEscobedoIsotipo extends StatelessWidget {
-  const _SoftwareEscobedoIsotipo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      padding: const EdgeInsets.all(7),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(11),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF2B2D42),
-            Color(0xFF1A1B26),
-          ],
-        ),
-        border: Border.all(
-          color: const Color(0x66FA243C),
-          width: 1.0,
-        ),
-      ),
-      child: SvgPicture.asset(
-        'iconos-svg/isotipo-softwarescobedo.svg',
-        colorFilter: const ColorFilter.mode(
-          CupertinoColors.white,
-          BlendMode.srcIn,
         ),
       ),
     );

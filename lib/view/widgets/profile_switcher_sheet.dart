@@ -302,7 +302,7 @@ class ProfileSwitcherSheet extends StatelessWidget {
               children: [
                 CupertinoTextField(
                   controller: ctrl,
-                  placeholder: 'Ej. Ing. Escobedo, Familia...',
+                  placeholder: 'Ej. Familia, Trabajo...',
                   autofocus: true,
                   style: const TextStyle(color: CupertinoColors.white),
                   decoration: BoxDecoration(
