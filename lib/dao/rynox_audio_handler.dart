@@ -23,13 +23,13 @@ class RynoxAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> Function()? onSkipNext;
   Future<void> Function()? onSkipPrevious;
 
-  /// Star button in the notification / lock screen: adds or removes the
+  /// Heart button in the notification / lock screen: adds or removes the
   /// current song from "Favoritos".
   Future<void> Function()? onToggleFavorite;
   static const String favoriteAction = 'favorite';
   bool _favorite = false;
 
-  /// Shows the star filled or empty for the current song.
+  /// Shows the heart filled or empty for the current song.
   void setFavorite(bool value) {
     if (_favorite == value) return;
     _favorite = value;
@@ -119,8 +119,8 @@ class RynoxAudioHandler extends BaseAudioHandler with SeekHandler {
             MediaControl.skipToNext,
             MediaControl.custom(
               androidIcon: _favorite
-                  ? 'drawable/ic_notif_star'
-                  : 'drawable/ic_notif_star_outline',
+                  ? 'drawable/ic_notif_heart'
+                  : 'drawable/ic_notif_heart_outline',
               label: _favorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos',
               name: favoriteAction,
             ),

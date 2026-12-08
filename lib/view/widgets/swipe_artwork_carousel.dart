@@ -5,6 +5,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../../controller/player_controller.dart';
+import '../../dao/playback_settings_dao.dart';
 import '../../dto/track_dto.dart';
 import 'artwork_image.dart';
 import 'vinyl_disc.dart';
@@ -216,12 +217,12 @@ class _SwipeArtworkCarouselState extends State<SwipeArtworkCarousel>
     final popT = isCurrent ? Curves.easeOutBack.transform(_pop.value) : 1.0;
     final scale = (1 - 0.12 * dist) * (0.9 + 0.1 * popT);
     final playingScale = isCurrent && !widget.player.isPlaying
-        ? (widget.player.settings.vinyl ? 0.96 : 0.88)
+        ? (widget.player.settings.coverStyle == CoverStyle.disc ? 0.96 : 0.88)
         : 1.0;
     final opacity =
         (1 - 0.45 * dist) * (isCurrent ? _pop.value.clamp(0.0, 1.0) : 1);
 
-    final vinyl = widget.player.settings.vinyl;
+    final vinyl = widget.player.settings.coverStyle == CoverStyle.disc;
     Widget art = vinyl
         ? VinylDisc(
             key: ValueKey('vinyl_${track.id}'),

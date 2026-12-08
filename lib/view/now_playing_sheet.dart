@@ -8,6 +8,7 @@ import '../controller/download_controller.dart';
 import '../controller/lyrics_controller.dart';
 import '../controller/player_controller.dart';
 import '../controller/playlist_controller.dart';
+import '../dao/playback_settings_dao.dart';
 import '../dto/download_dto.dart';
 import '../dto/track_dto.dart';
 import 'lyrics_view.dart';
@@ -16,6 +17,8 @@ import 'widgets/canvas_background.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/download_indicator.dart';
 import 'widgets/equalizer_sheet.dart';
+import 'widgets/marquee_text.dart';
+import 'widgets/swipe_artwork_carousel.dart';
 import 'widgets/sleep_timer_sheet.dart';
 import 'widgets/track_context_menu.dart';
 import 'widgets/favorite_star_button.dart';
@@ -106,6 +109,35 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
   late final AnimationController _paletteController;
   late ArtPaletteDto _paletteFrom;
   late ArtPaletteDto _paletteTo;
+
+  CoverStyle get _style => widget.player.settings.coverStyle;
+
+  /// Cover (and video) fill the whole screen behind the controls.
+  bool get _bigCover =>
+      _style == CoverStyle.video || _style == CoverStyle.full;
+
+  Future<void> _chooseCoverStyle() async {
+    HapticFeedback.selectionClick();
+    final picked = await showCupertinoModalPopup<CoverStyle>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        title: const Text('Estilo de la portada'),
+        actions: [
+          for (final s in CoverStyle.values)
+            CupertinoActionSheetAction(
+              onPressed: () => Navigator.pop(ctx, s),
+              child: Text(s == _style ? '${s.label}  ✓' : s.label),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Cancelar'),
+        ),
+      ),
+    );
+    if (picked != null) widget.player.setCoverStyle(picked);
+  }
 
   ArtPaletteDto get _shownPalette => ArtPaletteDto.lerp(
     _paletteFrom,
@@ -266,7 +298,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        if (_mode == _NowPlayingMode.artwork)
+                        if (_mode == _NowPlayingMode.artwork && _bigCover)
                           Positioned.fill(
                             child: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 450),
@@ -286,7 +318,8 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                               ),
                             ),
                           ),
-                        if (CanvasBackground.supported)
+                        if (CanvasBackground.supported &&
+                            _style == CoverStyle.video)
                           Positioned.fill(
                             child: CanvasBackground(
                               player: widget.player,
@@ -298,7 +331,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                               },
                             ),
                           ),
-                        if (_mode == _NowPlayingMode.artwork)
+                        if (_mode == _NowPlayingMode.artwork && _bigCover)
                           const Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
@@ -598,6 +631,16 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 Expanded(child: Center(child: _buildCollectionPill(context))),
                 _GlassCircle(
                   size: 46,
+                  onTap: _chooseCoverStyle,
+                  child: const Icon(
+                    CupertinoIcons.photo_on_rectangle,
+                    color: CupertinoColors.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _GlassCircle(
+                  size: 46,
                   onTap: () => showTrackContextMenu(
                     context,
                     track: track,
@@ -614,13 +657,31 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
             ),
           ),
 
-          // The cover is the background: this empty area only listens for
-          // the swipe left / right that changes the song.
+          // Big cover / video: the cover is the background and this empty
+          // area only listens for the swipe. Square / disc: the cover is
+          // drawn here, centred (long press to change the style).
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: _onCoverSwipe,
-              child: const SizedBox.expand(),
+              onHorizontalDragEnd: _bigCover ? _onCoverSwipe : null,
+              onLongPress: _chooseCoverStyle,
+              child: _bigCover
+                  ? const SizedBox.expand()
+                  : LayoutBuilder(
+                      builder: (context, c) {
+                        final side = math
+                            .min(c.maxWidth - 52, c.maxHeight - 12)
+                            .clamp(120.0, 520.0)
+                            .toDouble();
+                        return Center(
+                          child: SwipeArtworkCarousel(
+                            player: widget.player,
+                            size: side,
+                            borderRadius: 12,
+                          ),
+                        );
+                      },
+                    ),
             ),
           ),
 
@@ -660,18 +721,16 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                       key: ValueKey(track.id),
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          track.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        MarqueeText(
+                          text: track.title,
                           style: const TextStyle(
                             color: CupertinoColors.white,
-                            fontSize: 27,
+                            fontSize: 20,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
+                            letterSpacing: -0.3,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap:
@@ -683,24 +742,22 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Flexible(
-                                child: Text(
-                                  track.artistLine,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                child: MarqueeText(
+                                  text: track.artistLine,
                                   style: const TextStyle(
                                     color: Color(0xB3FFFFFF),
-                                    fontSize: 19,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
                               if (widget.onOpenArtist != null &&
                                   track.artistLine.isNotEmpty) ...[
-                                const SizedBox(width: 6),
+                                const SizedBox(width: 5),
                                 const Icon(
                                   CupertinoIcons.chevron_forward,
                                   color: Color(0x99FFFFFF),
-                                  size: 15,
+                                  size: 12,
                                 ),
                               ],
                             ],
@@ -710,9 +767,9 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 _GlassCircle(
-                  size: 44,
+                  size: 32,
                   active: downloaded,
                   onTap: () {
                     if (!downloaded && !downloading) {
@@ -722,7 +779,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                   child: downloading && dlTask != null
                       ? DownloadIndicator(
                           task: dlTask,
-                          size: 24,
+                          size: 18,
                           color: CupertinoColors.white,
                         )
                       : Icon(
@@ -730,23 +787,23 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                               ? CupertinoIcons.checkmark_alt
                               : CupertinoIcons.arrow_down_to_line,
                           color: CupertinoColors.white,
-                          size: 20,
+                          size: 15,
                         ),
                 ),
                 if (stream != null) ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   _GlassPill(
-                    height: 40,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    height: 26,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
                           CupertinoIcons.chart_bar_alt_fill,
                           color: CupertinoColors.white,
-                          size: 14,
+                          size: 11,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 4),
                         Text(
                           stream.isLocal
                               ? 'Offline'
@@ -759,7 +816,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                                                 : 'AAC 128k'))),
                           style: const TextStyle(
                             color: CupertinoColors.white,
-                            fontSize: 13,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1029,8 +1086,6 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
   ) {
     const double s = 48;
     const icon = CupertinoColors.white;
-    final downloading = dlTask?.status == DownloadStatus.downloading ||
-        dlTask?.status == DownloadStatus.queued;
     final isFav = playlists != null && playlists.isFavorite(track.id);
 
     return Padding(
@@ -1097,24 +1152,6 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 size: 22,
               ),
             ),
-          ),
-          _GlassCircle(
-            size: s,
-            active: downloaded,
-            onTap: () {
-              if (!downloaded && !downloading) {
-                widget.downloads.downloadTrack(track);
-              }
-            },
-            child: downloading && dlTask != null
-                ? DownloadIndicator(task: dlTask, size: 24, color: icon)
-                : Icon(
-                    downloaded
-                        ? CupertinoIcons.checkmark_circle_fill
-                        : CupertinoIcons.cloud_download,
-                    color: icon,
-                    size: 22,
-                  ),
           ),
           _GlassCircle(
             size: s,

@@ -688,8 +688,8 @@ class _PlaybackSettingsCard extends StatelessWidget {
                       context,
                       title: 'Canvas',
                       message: 'El video oficial de la canción, sin sonido y '
-                          'en loop, detrás del reproductor. Usa poco: unos '
-                          '300 KB por canción.',
+                          'en loop, detrás del reproductor (estilo Video). '
+                          'Usa poco: unos 300 KB por canción.',
                       values: CanvasMode.values,
                       current: st.canvas,
                       label: (m) => m.label,
@@ -700,14 +700,23 @@ class _PlaybackSettingsCard extends StatelessWidget {
               CupertinoListTile(
                 leading: const Icon(CupertinoIcons.music_albums,
                     color: AppleMusicTheme.accent),
-                title: Text('Carátula como disco',
+                title: Text('Estilo de la portada',
                     style: TextStyle(color: primary)),
-                subtitle: const Text('Gira como un vinilo mientras suena'),
-                trailing: CupertinoSwitch(
-                  value: st.vinyl,
-                  activeTrackColor: AppleMusicTheme.accent,
-                  onChanged: player.setVinyl,
-                ),
+                additionalInfo: Text(st.coverStyle.label),
+                trailing: const CupertinoListTileChevron(),
+                onTap: () async {
+                  final v = await _pick<CoverStyle>(
+                    context,
+                    title: 'Estilo de la portada',
+                    message: 'También puedes cambiarlo desde el reproductor '
+                        'con el botón de la esquina o manteniendo pulsada '
+                        'la portada.',
+                    values: CoverStyle.values,
+                    current: st.coverStyle,
+                    label: (s) => '${s.label} · ${s.hint}',
+                  );
+                  if (v != null) player.setCoverStyle(v);
+                },
               ),
               CupertinoListTile(
                 leading: const Icon(CupertinoIcons.cloud_bolt,

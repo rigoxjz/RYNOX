@@ -288,6 +288,29 @@ class _ArtistViewState extends State<ArtistView> {
                                   GestureDetector(
                                     onTap: () {
                                       HapticFeedback.lightImpact();
+                                      widget.player.playQueue(
+                                        artist.topSongs,
+                                        shuffled: true,
+                                      );
+                                    },
+                                    child: Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0x40FFFFFF),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        CupertinoIcons.shuffle,
+                                        color: CupertinoColors.white,
+                                        size: 21,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
                                       widget.player.playQueue(artist.topSongs);
                                     },
                                     child: Container(
