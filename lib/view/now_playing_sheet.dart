@@ -9,7 +9,7 @@ import '../controller/lyrics_controller.dart';
 import '../controller/player_controller.dart';
 import '../controller/playlist_controller.dart';
 import '../dto/download_dto.dart';
-import '../dao/playback_settings_dao.dart';
+import '../dao/player_style_dao.dart';
 import '../dto/track_dto.dart';
 import 'lyrics_view.dart';
 import 'queue_view.dart';
@@ -150,6 +150,8 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
       widget.lyrics.loadForTrack(t);
     }
     widget.player.addListener(_onPlayerChanged);
+    PlayerStyleStore.style.addListener(_onStyleChanged);
+    PlayerStyleStore.load();
   }
 
   void _onPlayerChanged() {
@@ -194,6 +196,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
   @override
   void dispose() {
     widget.player.removeListener(_onPlayerChanged);
+    PlayerStyleStore.style.removeListener(_onStyleChanged);
     _snapBackController.dispose();
     _ambientController.dispose();
     _paletteController.dispose();
@@ -835,8 +838,11 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
   }
 
 
-  bool get _imageStyle =>
-      widget.player.settings.playerStyle == PlayerStyle.image;
+  bool get _imageStyle => PlayerStyleStore.style.value == PlayerStyle.image;
+
+  void _onStyleChanged() {
+    if (mounted) setState(() {});
+  }
   bool get _fullBleed => !_imageStyle && _mode == _NowPlayingMode.artwork;
   bool get _dismissEnabled => _imageStyle
       ? _panel == _Panel.none
@@ -870,7 +876,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
 
   /// "Fondo del reproductor": default look or the card-style look.
   void _showBackgroundPicker(BuildContext context) {
-    final current = widget.player.settings.playerStyle;
+    final current = PlayerStyleStore.style.value;
     showCupertinoModalPopup<void>(
       context: context,
       builder: (ctx) => CupertinoActionSheet(
@@ -879,7 +885,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
           for (final s in PlayerStyle.values)
             CupertinoActionSheetAction(
               onPressed: () {
-                widget.player.setPlayerStyle(s);
+                PlayerStyleStore.set(s);
                 Navigator.of(ctx).pop();
               },
               child: Text(s == current ? '${s.label}  \u2713' : s.label),
