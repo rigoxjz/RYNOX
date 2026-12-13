@@ -16,11 +16,12 @@ enum CanvasMode {
   const CanvasMode(this.label);
 }
 
-/// Shape of the cover on the Now Playing screen.
+/// How the cover is shown on the Now Playing screen.
 enum CoverStyle {
-  rounded('Redondeada', 'Esquinas suaves'),
-  square('Cuadrada', 'Esquinas rectas'),
-  circle('Circular', 'Forma de disco');
+  cover('Portada', 'Carátula en tarjeta'),
+  disc('Disco', 'Gira como un vinilo'),
+  video('Video cuadro', 'El video de la canción en un cuadro'),
+  wide('Fondo grande', 'La portada ocupa toda la pantalla');
 
   final String label;
   final String hint;
@@ -54,7 +55,7 @@ class PlaybackSettings {
     this.autoplayRadio = true,
     this.canvas = CanvasMode.wifi,
     this.vinyl = false,
-    this.coverStyle = CoverStyle.rounded,
+    this.coverStyle = CoverStyle.cover,
   });
 
   PlaybackSettings copyWith({
@@ -105,7 +106,7 @@ class PlaybackSettings {
       vinyl: j['vinyl'] as bool? ?? false,
       coverStyle: CoverStyle.values.firstWhere(
         (e) => e.name == j['cover_style'],
-        orElse: () => CoverStyle.rounded,
+        orElse: () => CoverStyle.cover,
       ),
     );
   }
