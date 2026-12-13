@@ -8,8 +8,8 @@ import '../controller/download_controller.dart';
 import '../controller/lyrics_controller.dart';
 import '../controller/player_controller.dart';
 import '../controller/playlist_controller.dart';
-import '../dao/playback_settings_dao.dart';
 import '../dto/download_dto.dart';
+import '../dao/playback_settings_dao.dart';
 import '../dto/track_dto.dart';
 import 'lyrics_view.dart';
 import 'queue_view.dart';
@@ -17,14 +17,15 @@ import 'widgets/canvas_background.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/download_indicator.dart';
 import 'widgets/equalizer_sheet.dart';
-import 'widgets/marquee_text.dart';
-import 'widgets/swipe_artwork_carousel.dart';
 import 'widgets/sleep_timer_sheet.dart';
 import 'widgets/track_context_menu.dart';
 import 'widgets/favorite_star_button.dart';
 import 'widgets/volume_slider.dart';
 
 enum _NowPlayingMode { artwork, lyrics, queue }
+
+/// Bottom sheet of the "Como en la imagen" player.
+enum _Panel { none, lyrics, queue }
 
 /// Full-screen Apple Music Now Playing sheet with animated looping gradient backdrop,
 /// animated cover art, synced karaoke lyrics, active playlist jump-back, and Up Next queue.
@@ -90,6 +91,8 @@ class NowPlayingSheet extends StatefulWidget {
 class _NowPlayingSheetState extends State<NowPlayingSheet>
     with TickerProviderStateMixin {
   _NowPlayingMode _mode = _NowPlayingMode.artwork;
+  _Panel _panel = _Panel.none;
+  bool _panelTall = false;
 
   /// A Canvas video is playing behind: the cover steps aside for it.
   bool _canvasReady = false;
@@ -109,35 +112,6 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
   late final AnimationController _paletteController;
   late ArtPaletteDto _paletteFrom;
   late ArtPaletteDto _paletteTo;
-
-  CoverStyle get _style => widget.player.settings.coverStyle;
-
-  /// Cover (and video) fill the whole screen behind the controls.
-  bool get _bigCover =>
-      _style == CoverStyle.video || _style == CoverStyle.full;
-
-  Future<void> _chooseCoverStyle() async {
-    HapticFeedback.selectionClick();
-    final picked = await showCupertinoModalPopup<CoverStyle>(
-      context: context,
-      builder: (ctx) => CupertinoActionSheet(
-        title: const Text('Estilo de la portada'),
-        actions: [
-          for (final s in CoverStyle.values)
-            CupertinoActionSheetAction(
-              onPressed: () => Navigator.pop(ctx, s),
-              child: Text(s == _style ? '${s.label}  ✓' : s.label),
-            ),
-        ],
-        cancelButton: CupertinoActionSheetAction(
-          isDefaultAction: true,
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancelar'),
-        ),
-      ),
-    );
-    if (picked != null) widget.player.setCoverStyle(picked);
-  }
 
   ArtPaletteDto get _shownPalette => ArtPaletteDto.lerp(
     _paletteFrom,
@@ -251,13 +225,13 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
             ),
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onVerticalDragStart: _mode == _NowPlayingMode.artwork
+              onVerticalDragStart: _dismissEnabled
                   ? _handleSheetDragStart
                   : null,
-              onVerticalDragUpdate: _mode == _NowPlayingMode.artwork
+              onVerticalDragUpdate: _dismissEnabled
                   ? _handleSheetDragUpdate
                   : null,
-              onVerticalDragEnd: _mode == _NowPlayingMode.artwork
+              onVerticalDragEnd: _dismissEnabled
                   ? _handleSheetDragEnd
                   : null,
               child: AnimatedBuilder(
@@ -298,7 +272,33 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        if (_mode == _NowPlayingMode.artwork && _bigCover)
+                        if (_imageStyle) ...[
+                          Positioned.fill(
+                            child: ImageFiltered(
+                              imageFilter: ImageFilter.blur(
+                                sigmaX: 38,
+                                sigmaY: 38,
+                              ),
+                              child: SizedBox.expand(
+                                child: FittedBox(
+                                  fit: BoxFit.cover,
+                                  clipBehavior: Clip.hardEdge,
+                                  child: ArtworkImage(
+                                    thumbs: track.thumbs,
+                                    localCoverPath: null,
+                                    size: 420,
+                                    borderRadius: 0,
+                                    cdnPx: 420,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const Positioned.fill(
+                            child: ColoredBox(color: Color(0xB8000000)),
+                          ),
+                        ],
+                        if (_fullBleed)
                           Positioned.fill(
                             child: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 450),
@@ -318,8 +318,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                               ),
                             ),
                           ),
-                        if (CanvasBackground.supported &&
-                            _style == CoverStyle.video)
+                        if (CanvasBackground.supported && !_imageStyle)
                           Positioned.fill(
                             child: CanvasBackground(
                               player: widget.player,
@@ -331,7 +330,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                               },
                             ),
                           ),
-                        if (_mode == _NowPlayingMode.artwork && _bigCover)
+                        if (_fullBleed)
                           const Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
@@ -357,7 +356,17 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 },
                 child: CupertinoPageScaffold(
                   backgroundColor: CupertinoColors.transparent,
-                  child: _mode == _NowPlayingMode.artwork
+                  child: _imageStyle
+                      ? _buildImageStyleLayout(
+                          context,
+                          track,
+                          downloaded,
+                          dlTask,
+                          playlists,
+                          topPad,
+                          bottomPad,
+                        )
+                      : _mode == _NowPlayingMode.artwork
                       ? _buildArtworkLayout(
                           context,
                           track,
@@ -631,11 +640,11 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 Expanded(child: Center(child: _buildCollectionPill(context))),
                 _GlassCircle(
                   size: 46,
-                  onTap: _chooseCoverStyle,
+                  onTap: () => _showBackgroundPicker(context),
                   child: const Icon(
-                    CupertinoIcons.photo_on_rectangle,
+                    CupertinoIcons.photo,
                     color: CupertinoColors.white,
-                    size: 20,
+                    size: 22,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -657,31 +666,13 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
             ),
           ),
 
-          // Big cover / video: the cover is the background and this empty
-          // area only listens for the swipe. Square / disc: the cover is
-          // drawn here, centred (long press to change the style).
+          // The cover is the background: this empty area only listens for
+          // the swipe left / right that changes the song.
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: _bigCover ? _onCoverSwipe : null,
-              onLongPress: _chooseCoverStyle,
-              child: _bigCover
-                  ? const SizedBox.expand()
-                  : LayoutBuilder(
-                      builder: (context, c) {
-                        final side = math
-                            .min(c.maxWidth - 52, c.maxHeight - 12)
-                            .clamp(120.0, 520.0)
-                            .toDouble();
-                        return Center(
-                          child: SwipeArtworkCarousel(
-                            player: widget.player,
-                            size: side,
-                            borderRadius: 12,
-                          ),
-                        );
-                      },
-                    ),
+              onHorizontalDragEnd: _onCoverSwipe,
+              child: const SizedBox.expand(),
             ),
           ),
 
@@ -721,16 +712,18 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                       key: ValueKey(track.id),
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        MarqueeText(
-                          text: track.title,
+                        Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: CupertinoColors.white,
-                            fontSize: 20,
+                            fontSize: 27,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
+                            letterSpacing: -0.4,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap:
@@ -742,22 +735,24 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Flexible(
-                                child: MarqueeText(
-                                  text: track.artistLine,
+                                child: Text(
+                                  track.artistLine,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Color(0xB3FFFFFF),
-                                    fontSize: 14,
+                                    fontSize: 19,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
                               if (widget.onOpenArtist != null &&
                                   track.artistLine.isNotEmpty) ...[
-                                const SizedBox(width: 5),
+                                const SizedBox(width: 6),
                                 const Icon(
                                   CupertinoIcons.chevron_forward,
                                   color: Color(0x99FFFFFF),
-                                  size: 12,
+                                  size: 15,
                                 ),
                               ],
                             ],
@@ -767,9 +762,9 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 _GlassCircle(
-                  size: 32,
+                  size: 44,
                   active: downloaded,
                   onTap: () {
                     if (!downloaded && !downloading) {
@@ -779,7 +774,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                   child: downloading && dlTask != null
                       ? DownloadIndicator(
                           task: dlTask,
-                          size: 18,
+                          size: 24,
                           color: CupertinoColors.white,
                         )
                       : Icon(
@@ -787,23 +782,23 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                               ? CupertinoIcons.checkmark_alt
                               : CupertinoIcons.arrow_down_to_line,
                           color: CupertinoColors.white,
-                          size: 15,
+                          size: 20,
                         ),
                 ),
                 if (stream != null) ...[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   _GlassPill(
-                    height: 26,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
                           CupertinoIcons.chart_bar_alt_fill,
                           color: CupertinoColors.white,
-                          size: 11,
+                          size: 14,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         Text(
                           stream.isLocal
                               ? 'Offline'
@@ -816,7 +811,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                                                 : 'AAC 128k'))),
                           style: const TextStyle(
                             color: CupertinoColors.white,
-                            fontSize: 10.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -836,6 +831,652 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
           _buildGlassActionRow(track, downloaded, dlTask, playlists),
         ],
       ),
+    );
+  }
+
+
+  bool get _imageStyle =>
+      widget.player.settings.playerStyle == PlayerStyle.image;
+  bool get _fullBleed => !_imageStyle && _mode == _NowPlayingMode.artwork;
+  bool get _dismissEnabled => _imageStyle
+      ? _panel == _Panel.none
+      : _mode == _NowPlayingMode.artwork;
+
+  void _togglePanel(_Panel p) => setState(() {
+    _panelTall = false;
+    _panel = _panel == p ? _Panel.none : p;
+  });
+
+  void _onPanelDrag(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0.0;
+    if (v < -250) {
+      setState(() {
+        if (_panel == _Panel.none) {
+          _panel = _Panel.lyrics;
+        } else {
+          _panelTall = true;
+        }
+      });
+    } else if (v > 250) {
+      setState(() {
+        if (_panelTall) {
+          _panelTall = false;
+        } else {
+          _panel = _Panel.none;
+        }
+      });
+    }
+  }
+
+  /// "Fondo del reproductor": default look or the card-style look.
+  void _showBackgroundPicker(BuildContext context) {
+    final current = widget.player.settings.playerStyle;
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        title: const Text('Fondo del reproductor'),
+        actions: [
+          for (final s in PlayerStyle.values)
+            CupertinoActionSheetAction(
+              onPressed: () {
+                widget.player.setPlayerStyle(s);
+                Navigator.of(ctx).pop();
+              },
+              child: Text(s == current ? '${s.label}  \u2713' : s.label),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Cancelar'),
+        ),
+      ),
+    );
+  }
+
+  /// "Como en la imagen": blurred background, cover card, lyrics / queue
+  /// sheet that rises from the bottom.
+  Widget _buildImageStyleLayout(
+    BuildContext context,
+    TrackDto track,
+    bool downloaded,
+    DownloadTaskDto? dlTask,
+    PlaylistController? playlists,
+    double topPad,
+    double bottomPad,
+  ) {
+    final downloading = dlTask?.status == DownloadStatus.downloading ||
+        dlTask?.status == DownloadStatus.queued;
+    final isFav = playlists != null && playlists.isFavorite(track.id);
+    final collection = widget.player.activeCollection;
+    final canOpenArtist =
+        widget.onOpenArtist != null && track.artistLine.isNotEmpty;
+
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(8, topPad + 6, 8, 0),
+          child: Row(
+            children: [
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(46, 46),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Icon(
+                  CupertinoIcons.chevron_down,
+                  color: CupertinoColors.white,
+                  size: 28,
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: _panel == _Panel.queue && collection != null
+                      ? Text(
+                          collection.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: CupertinoColors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(46, 46),
+                onPressed: () => _showBackgroundPicker(context),
+                child: const Icon(
+                  CupertinoIcons.photo,
+                  color: CupertinoColors.white,
+                  size: 26,
+                ),
+              ),
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(46, 46),
+                onPressed: () => showTrackContextMenu(
+                  context,
+                  track: track,
+                  playerController: widget.player,
+                  downloadController: widget.downloads,
+                ),
+                child: const Icon(
+                  CupertinoIcons.ellipsis_vertical,
+                  color: CupertinoColors.white,
+                  size: 24,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Cover card: shrinks by itself when the sheet below grows.
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final side = math.max(
+                80.0,
+                math.min(c.maxWidth - 56, c.maxHeight - 8),
+              );
+              return GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: _onCoverSwipe,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    width: side,
+                    height: side,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: const Color(0x26FFFFFF),
+                        width: 1,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x73000000),
+                          blurRadius: 36,
+                          offset: Offset(0, 16),
+                        ),
+                      ],
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 350),
+                      child: ClipRRect(
+                        key: ValueKey(track.id),
+                        borderRadius: BorderRadius.circular(21),
+                        child: ArtworkImage(
+                          thumbs: track.thumbs,
+                          size: side,
+                          borderRadius: 0,
+                          cdnPx: 800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+
+        _buildStatusBanners(),
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 6, 18, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: CupertinoColors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: canOpenArtist
+                          ? () => _handleArtistTap(context, track)
+                          : null,
+                      child: Text(
+                        track.artistLine,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xB3FFFFFF),
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (!downloaded && !downloading) {
+                    widget.downloads.downloadTrack(track);
+                  }
+                },
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0x80FFFFFF),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: downloading && dlTask != null
+                      ? DownloadIndicator(
+                          task: dlTask,
+                          size: 22,
+                          color: CupertinoColors.white,
+                        )
+                      : Icon(
+                          downloaded
+                              ? CupertinoIcons.checkmark_alt
+                              : CupertinoIcons.arrow_down_to_line,
+                          color: CupertinoColors.white,
+                          size: 20,
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              playlists == null
+                  ? const SizedBox(width: 44, height: 44)
+                  : FavoriteStarButton(
+                      isFavorite: isFav,
+                      downloading: dlTask?.status == DownloadStatus.downloading,
+                      downloadProgress: dlTask?.progress ?? 0.0,
+                      onTap: () => _toggleFavorite(track, playlists),
+                    ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _togglePanel(_Panel.queue),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _panel == _Panel.queue
+                        ? const Color(0x55FFFFFF)
+                        : const Color(0x26FFFFFF),
+                    border: Border.all(
+                      color: const Color(0x66FFFFFF),
+                      width: 1,
+                    ),
+                  ),
+                  child: const Icon(
+                    CupertinoIcons.list_bullet,
+                    color: CupertinoColors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _buildScrubber(),
+        const SizedBox(height: 6),
+        _buildGlassTransport(),
+        const SizedBox(height: 14),
+        _buildImagePanel(context, bottomPad),
+      ],
+    );
+  }
+
+  /// Bottom sheet: closed strip, "Letras" or "Fila de reproducción".
+  Widget _buildImagePanel(BuildContext context, double bottomPad) {
+    final h = MediaQuery.of(context).size.height;
+    final target = switch (_panel) {
+      _Panel.none => 64.0,
+      _Panel.lyrics => h * (_panelTall ? 0.74 : 0.32),
+      _Panel.queue => h * (_panelTall ? 0.78 : 0.5),
+    };
+    final total = target + bottomPad;
+
+    final Widget body;
+    if (_panel == _Panel.none) {
+      body = Padding(
+        padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),
+        child: Row(
+          children: [
+            const Icon(
+              CupertinoIcons.music_note,
+              color: CupertinoColors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Letras',
+              style: TextStyle(
+                color: CupertinoColors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            const Icon(
+              CupertinoIcons.chevron_up,
+              color: Color(0x99FFFFFF),
+              size: 18,
+            ),
+          ],
+        ),
+      );
+    } else if (_panel == _Panel.lyrics) {
+      body = Expanded(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 8, 0),
+              child: Row(
+                children: [
+                  const Icon(
+                    CupertinoIcons.music_note,
+                    color: CupertinoColors.white,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 14),
+                  const Text(
+                    'Letras',
+                    style: TextStyle(
+                      color: CupertinoColors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(44, 44),
+                    onPressed: () => _togglePanel(_Panel.lyrics),
+                    child: const Icon(
+                      CupertinoIcons.xmark,
+                      color: CupertinoColors.white,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: LyricsView(
+                player: widget.player,
+                lyrics: widget.lyrics,
+                downloads: widget.downloads,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      body = Expanded(child: _buildQueuePanel(context));
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragEnd: _onPanelDrag,
+      onTap: _panel == _Panel.none ? () => _togglePanel(_Panel.lyrics) : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        height: total,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Color(0x8C161616),
+                border: Border(
+                  top: BorderSide(color: Color(0x26FFFFFF), width: 0.8),
+                ),
+              ),
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minHeight: total,
+                  maxHeight: total,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 44,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: const Color(0x66FFFFFF),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      body,
+                      SizedBox(height: bottomPad),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Fila de reproducción": up next + quick toggles + sound settings.
+  Widget _buildQueuePanel(BuildContext context) {
+    final player = widget.player;
+    final q = player.queue;
+    final cur = player.currentIndex;
+    final valid = cur >= 0 && cur < q.length;
+    final base = valid ? cur : 0;
+    final upcoming = valid ? q.sublist(cur) : q;
+    final collection = player.activeCollection;
+    final repeat = player.repeat;
+
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Fila de reproducción',
+                  style: TextStyle(
+                    color: CupertinoColors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (collection != null)
+                  Text(
+                    'Reproduciendo ${collection.title}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xB3FFFFFF),
+                      fontSize: 14,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: upcoming.isEmpty
+              ? const Center(
+                  child: Text(
+                    'La cola está vacía',
+                    style: TextStyle(color: Color(0x99FFFFFF)),
+                  ),
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.zero,
+                  itemCount: upcoming.length,
+                  itemBuilder: (context, i) {
+                    final t = upcoming[i];
+                    final idx = base + i;
+                    final isCurrent = valid && idx == cur;
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => player.jumpToIndex(idx),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 7,
+                        ),
+                        child: Row(
+                          children: [
+                            ArtworkImage(
+                              thumbs: t.thumbs,
+                              size: 48,
+                              borderRadius: 8,
+                              cdnPx: 226,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: CupertinoColors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    t.artistLine,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xB3FFFFFF),
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (isCurrent)
+                              Container(
+                                width: 38,
+                                height: 38,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(
+                                  color: CupertinoColors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  CupertinoIcons.waveform,
+                                  color: Color(0xFF111111),
+                                  size: 18,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 8, 22, 10),
+          child: Row(
+            children: [
+              _QueueChip(
+                icon: CupertinoIcons.infinite,
+                label: 'Automático',
+                active: player.autoplayRadio,
+                onTap: player.toggleAutoplayRadio,
+              ),
+              const SizedBox(width: 8),
+              _QueueChip(
+                icon: CupertinoIcons.shuffle,
+                label: 'Aleatorio',
+                active: player.shuffle,
+                onTap: player.toggleShuffle,
+              ),
+              const SizedBox(width: 8),
+              _QueueChip(
+                icon: repeat.repeatsSong
+                    ? CupertinoIcons.repeat_1
+                    : CupertinoIcons.repeat,
+                label: 'Repetir',
+                active: repeat != PlaybackRepeatMode.off,
+                onTap: player.cycleRepeat,
+              ),
+              const SizedBox(width: 8),
+              ListenableBuilder(
+                listenable: player.sleepTimer,
+                builder: (context, _) => _QueueChip(
+                  icon: CupertinoIcons.timer,
+                  label: 'Temporizador',
+                  active: player.sleepTimer.isActive,
+                  onTap: () => SleepTimerSheet.show(context, player.sleepTimer),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          height: 0.6,
+          margin: const EdgeInsets.symmetric(horizontal: 22),
+          color: const Color(0x33FFFFFF),
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => EqualizerSheet.show(context, player.equalizer),
+          child: const Padding(
+            padding: EdgeInsets.fromLTRB(22, 12, 22, 6),
+            child: Row(
+              children: [
+                Icon(CupertinoIcons.gear, color: CupertinoColors.white, size: 26),
+                SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    'Configuración de sonido',
+                    style: TextStyle(
+                      color: CupertinoColors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Icon(
+                  CupertinoIcons.chevron_forward,
+                  color: CupertinoColors.white,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1086,6 +1727,8 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
   ) {
     const double s = 48;
     const icon = CupertinoColors.white;
+    final downloading = dlTask?.status == DownloadStatus.downloading ||
+        dlTask?.status == DownloadStatus.queued;
     final isFav = playlists != null && playlists.isFavorite(track.id);
 
     return Padding(
@@ -1152,6 +1795,24 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 size: 22,
               ),
             ),
+          ),
+          _GlassCircle(
+            size: s,
+            active: downloaded,
+            onTap: () {
+              if (!downloaded && !downloading) {
+                widget.downloads.downloadTrack(track);
+              }
+            },
+            child: downloading && dlTask != null
+                ? DownloadIndicator(task: dlTask, size: 24, color: icon)
+                : Icon(
+                    downloaded
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.cloud_download,
+                    color: icon,
+                    size: 22,
+                  ),
           ),
           _GlassCircle(
             size: s,
@@ -1767,6 +2428,58 @@ class _LyricsBubbleIcon extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Square toggle used in the queue sheet (auto-play, shuffle, repeat, timer).
+class _QueueChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _QueueChip({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          height: 70,
+          decoration: BoxDecoration(
+            color: active ? const Color(0x47FFFFFF) : const Color(0x1FFFFFFF),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: CupertinoColors.white, size: 24),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: CupertinoColors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
