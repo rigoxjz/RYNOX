@@ -9,6 +9,7 @@ import '../controller/lyrics_controller.dart';
 import '../controller/player_controller.dart';
 import '../controller/playlist_controller.dart';
 import '../dto/download_dto.dart';
+import '../dao/playback_settings_dao.dart';
 import '../dao/player_style_dao.dart';
 import '../dto/track_dto.dart';
 import 'lyrics_view.dart';
@@ -986,6 +987,11 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 80.0,
                 math.min(c.maxWidth - 56, c.maxHeight - 8),
               );
+              final radius = switch (widget.player.settings.coverStyle) {
+                CoverStyle.rounded => 22.0,
+                CoverStyle.square => 4.0,
+                CoverStyle.circle => side / 2,
+              };
               return GestureDetector(
                 behavior: HitTestBehavior.translucent,
                 onHorizontalDragEnd: _onCoverSwipe,
@@ -996,7 +1002,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     width: side,
                     height: side,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(radius),
                       border: Border.all(
                         color: const Color(0x26FFFFFF),
                         width: 1,
@@ -1013,7 +1019,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                       duration: const Duration(milliseconds: 350),
                       child: ClipRRect(
                         key: ValueKey(track.id),
-                        borderRadius: BorderRadius.circular(21),
+                        borderRadius: BorderRadius.circular(radius - 1),
                         child: ArtworkImage(
                           thumbs: track.thumbs,
                           size: side,

@@ -548,8 +548,8 @@ class PlayerController extends ChangeNotifier {
 
   void setVinyl(bool value) => _saveSettings(_settings.copyWith(vinyl: value));
 
-  void setPlayerStyle(PlayerStyle value) =>
-      _saveSettings(_settings.copyWith(playerStyle: value));
+  void setCoverStyle(CoverStyle value) =>
+      _saveSettings(_settings.copyWith(coverStyle: value));
 
   void setCanvasMode(CanvasMode mode) =>
       _saveSettings(_settings.copyWith(canvas: mode));

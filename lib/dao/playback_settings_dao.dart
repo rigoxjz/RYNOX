@@ -16,13 +16,15 @@ enum CanvasMode {
   const CanvasMode(this.label);
 }
 
-/// Look of the Now Playing screen.
-enum PlayerStyle {
-  classic('Predeterminado'),
-  image('Como en la imagen');
+/// Shape of the cover on the Now Playing screen.
+enum CoverStyle {
+  rounded('Redondeada', 'Esquinas suaves'),
+  square('Cuadrada', 'Esquinas rectas'),
+  circle('Circular', 'Forma de disco');
 
   final String label;
-  const PlayerStyle(this.label);
+  final String hint;
+  const CoverStyle(this.label, this.hint);
 }
 
 /// Playback preferences (`rynox_playback.json`, included in the backup).
@@ -41,8 +43,8 @@ class PlaybackSettings {
   /// Now Playing shows the cover as a spinning vinyl record.
   final bool vinyl;
 
-  /// Background / layout of the Now Playing screen.
-  final PlayerStyle playerStyle;
+  /// Shape of the cover.
+  final CoverStyle coverStyle;
 
   const PlaybackSettings({
     this.crossfadeSeconds = 0,
@@ -52,7 +54,7 @@ class PlaybackSettings {
     this.autoplayRadio = true,
     this.canvas = CanvasMode.wifi,
     this.vinyl = false,
-    this.playerStyle = PlayerStyle.classic,
+    this.coverStyle = CoverStyle.rounded,
   });
 
   PlaybackSettings copyWith({
@@ -63,7 +65,7 @@ class PlaybackSettings {
     bool? autoplayRadio,
     CanvasMode? canvas,
     bool? vinyl,
-    PlayerStyle? playerStyle,
+    CoverStyle? coverStyle,
   }) =>
       PlaybackSettings(
         crossfadeSeconds: crossfadeSeconds ?? this.crossfadeSeconds,
@@ -73,7 +75,7 @@ class PlaybackSettings {
         autoplayRadio: autoplayRadio ?? this.autoplayRadio,
         canvas: canvas ?? this.canvas,
         vinyl: vinyl ?? this.vinyl,
-        playerStyle: playerStyle ?? this.playerStyle,
+        coverStyle: coverStyle ?? this.coverStyle,
       );
 
   Map<String, dynamic> toJson() => {
@@ -84,7 +86,7 @@ class PlaybackSettings {
         'autoplay_radio': autoplayRadio,
         'canvas': canvas.name,
         'vinyl': vinyl,
-        'player_style': playerStyle.name,
+        'cover_style': coverStyle.name,
       };
 
   static PlaybackSettings fromJson(Map<String, dynamic> j) {
@@ -101,9 +103,9 @@ class PlaybackSettings {
         orElse: () => CanvasMode.wifi,
       ),
       vinyl: j['vinyl'] as bool? ?? false,
-      playerStyle: PlayerStyle.values.firstWhere(
-        (e) => e.name == j['player_style'],
-        orElse: () => PlayerStyle.classic,
+      coverStyle: CoverStyle.values.firstWhere(
+        (e) => e.name == j['cover_style'],
+        orElse: () => CoverStyle.rounded,
       ),
     );
   }
