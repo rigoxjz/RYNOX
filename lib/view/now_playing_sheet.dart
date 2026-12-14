@@ -17,6 +17,8 @@ import 'widgets/canvas_background.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/download_indicator.dart';
 import 'widgets/equalizer_sheet.dart';
+import 'lyrics_fullscreen_view.dart';
+import 'widgets/marquee_text.dart';
 import 'widgets/sleep_timer_sheet.dart';
 import 'widgets/swipe_artwork_carousel.dart';
 import 'widgets/track_context_menu.dart';
@@ -848,6 +850,19 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
     _panel = _panel == p ? _Panel.none : p;
   });
 
+  void _openFullScreenLyrics(BuildContext context) {
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => LyricsFullScreenView(
+          player: widget.player,
+          lyrics: widget.lyrics,
+          downloads: widget.downloads,
+        ),
+      ),
+    );
+  }
+
   void _onPanelDrag(DragEndDetails d) {
     final v = d.primaryVelocity ?? 0.0;
     if (v < -250) {
@@ -1055,10 +1070,8 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    MarqueeText(
+                      text: track.title,
                       style: const TextStyle(
                         color: CupertinoColors.white,
                         fontSize: 22,
@@ -1227,6 +1240,16 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                     ),
                   ),
                   const Spacer(),
+                  CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(44, 44),
+                    onPressed: () => _openFullScreenLyrics(context),
+                    child: const Icon(
+                      CupertinoIcons.arrow_up_left_arrow_down_right,
+                      color: CupertinoColors.white,
+                      size: 20,
+                    ),
+                  ),
                   CupertinoButton(
                     padding: EdgeInsets.zero,
                     minimumSize: const Size(44, 44),

@@ -706,34 +706,24 @@ class _AppleMusicLyricLine extends StatelessWidget {
     if (isActive) {
       targetOpacity = 1.0;
     } else if (userScrolling) {
-      targetOpacity = 0.56;
+      targetOpacity = 0.8;
     } else if (distance == 1) {
-      targetOpacity = isPast ? 0.34 : 0.44;
+      targetOpacity = isPast ? 0.62 : 0.74;
     } else if (distance == 2) {
-      targetOpacity = isPast ? 0.24 : 0.32;
+      targetOpacity = isPast ? 0.54 : 0.66;
     } else {
-      targetOpacity = 0.20;
+      targetOpacity = 0.5;
     }
 
     final double targetScale;
     if (isActive) {
       targetScale = 1.0;
-    } else if (distance == 1) {
-      targetScale = 0.94;
     } else {
-      targetScale = 0.90;
+      targetScale = 0.97;
     }
 
-    final double blurSigma;
-    if (isActive || userScrolling || syncType == LyricsSyncType.none) {
-      blurSigma = 0.0;
-    } else if (distance == 1) {
-      blurSigma = 1.1;
-    } else if (distance == 2) {
-      blurSigma = 2.0;
-    } else {
-      blurSigma = 2.8;
-    }
+    // Inactive lines stay sharp, like the reference (no depth-of-field blur).
+    final double blurSigma = 0.0;
 
     Widget content = Column(
       crossAxisAlignment:
@@ -750,7 +740,9 @@ class _AppleMusicLyricLine extends StatelessWidget {
             line.text,
             textAlign: alignRight ? TextAlign.right : TextAlign.left,
             style: TextStyle(
-              color: CupertinoColors.white,
+              color: isActive
+                  ? CupertinoColors.white
+                  : const Color(0xFFC3CCFF),
               fontSize: syncType == LyricsSyncType.none ? 20 : 28,
               height: 1.24,
               fontWeight: FontWeight.w700,
