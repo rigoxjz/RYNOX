@@ -127,6 +127,9 @@ class PlayerController extends ChangeNotifier {
   /// Index shuffle will play next, chosen ahead of time so the UI can show it.
   int? _shuffleNextIndex;
 
+  /// Original order of the queue while shuffle has rearranged it.
+  List<TrackDto>? _unshuffledQueue;
+
   /// When true, playback stops when the current song ends (sleep timer).
   bool _stopAfterCurrent = false;
 
@@ -377,11 +380,63 @@ class PlayerController extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// With shuffle on, the songs after the current one are rearranged so the
+  /// queue shows the real playing order; turning it off restores the order.
+  void _syncQueueWithShuffle() {
+    if (_currentIndex < 0 || _currentIndex >= _queue.length) return;
+    if (_shuffle && _unshuffledQueue == null && _queue.length > 2) {
+      _unshuffledQueue = List<TrackDto>.from(_queue);
+      final head = _queue.sublist(0, _currentIndex + 1);
+      final tail = _queue.sublist(_currentIndex + 1)..shuffle(Random());
+      _queue = [...head, ...tail];
+    } else if (!_shuffle && _unshuffledQueue != null) {
+      final order = <String, int>{
+        for (var i = 0; i < _unshuffledQueue!.length; i++)
+          _unshuffledQueue![i].id: i,
+      };
+      final head = _queue.sublist(0, _currentIndex + 1);
+      final tail = _queue.sublist(_currentIndex + 1)
+        ..sort(
+          (a, b) => (order[a.id] ?? 1 << 30).compareTo(order[b.id] ?? 1 << 30),
+        );
+      _queue = [...head, ...tail];
+      _unshuffledQueue = null;
+    }
+  }
+
+  /// Removes a song that has not played yet from the "up next" list.
+  void removeFromQueue(int index) {
+    if (index <= _currentIndex || index < 0 || index >= _queue.length) return;
+    final removed = _queue.removeAt(index);
+    _unshuffledQueue?.removeWhere((t) => t.id == removed.id);
+    _pickShuffleNext();
+    notifyListeners();
+  }
+
+  /// Moves an upcoming song ([newIndex] follows ReorderableList: it is the
+  /// position before the song is taken out).
+  void moveInQueue(int oldIndex, int newIndex) {
+    if (oldIndex <= _currentIndex || oldIndex >= _queue.length) return;
+    var target = newIndex.clamp(_currentIndex + 1, _queue.length);
+    if (target > oldIndex) target -= 1;
+    if (target == oldIndex) return;
+    final t = _queue.removeAt(oldIndex);
+    _queue.insert(target, t);
+    _pickShuffleNext();
+    notifyListeners();
+  }
+
   void _pickShuffleNext() {
+    _syncQueueWithShuffle();
     if (!_shuffle || _queue.length < 2) {
       _shuffleNextIndex = null;
       return;
     }
+    if (_currentIndex >= 0 && _currentIndex + 1 < _queue.length) {
+      _shuffleNextIndex = _currentIndex + 1;
+      return;
+    }
+    // End of the list: keep shuffling at random, like before.
     final rng = Random();
     int idx;
     do {
@@ -400,6 +455,7 @@ class PlayerController extends ChangeNotifier {
     _radioMode = false;
     if (contextQueue != null && contextQueue.isNotEmpty) {
       _queue = List<TrackDto>.from(contextQueue);
+      _unshuffledQueue = null;
       final idx = _queue.indexWhere((t) => t.id == track.id);
       if (idx >= 0) {
         _currentIndex = idx;
@@ -409,6 +465,7 @@ class PlayerController extends ChangeNotifier {
       }
     } else {
       _queue = [track];
+      _unshuffledQueue = null;
       _currentIndex = 0;
     }
     await _loadAndPlayCurrent();
@@ -433,6 +490,7 @@ class PlayerController extends ChangeNotifier {
     _lastChangeDirection = 0;
     _radioMode = false;
     _queue = List<TrackDto>.from(tracks);
+    _unshuffledQueue = shuffled ? List<TrackDto>.from(tracks) : null;
     _shuffle = shuffled;
     if (shuffled) {
       _queue.shuffle(Random());
@@ -1304,6 +1362,7 @@ class PlayerController extends ChangeNotifier {
     _loadingTrack = false;
     _error = null;
     _queue = [];
+    _unshuffledQueue = null;
     _currentIndex = -1;
     _currentStream = null;
     _position = Duration.zero;
