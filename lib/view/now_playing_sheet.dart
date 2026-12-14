@@ -1513,7 +1513,6 @@ class _NowPlayingSheetState extends State<NowPlayingSheet>
                   : ReorderableList(
                       padding: EdgeInsets.zero,
                       itemCount: upcoming.length,
-                      buildDefaultDragHandles: false,
                       onReorder: (o, n) =>
                           player.moveInQueue(firstUp + o, firstUp + n),
                       itemBuilder: (context, i) {
