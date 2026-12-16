@@ -29,6 +29,7 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         NativeCrashRecorder.install(this)
+        createMediaChannel()
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val messenger = flutterEngine.dartExecutor.binaryMessenger
 
@@ -165,6 +166,28 @@ class MainActivity : AudioServiceActivity() {
                             call.argument<Int>("durationSeconds")
                         )
                     )
+                    // Phones like Huawei / Honor / Xiaomi kill background audio and
+                    // hide its notification unless the app is exempt from battery
+                    // optimization. Asked once only.
+                    "requestIgnoreBatteryOptimizations" -> {
+                        try {
+                            val prefs = getSharedPreferences("rynox_prefs", Context.MODE_PRIVATE)
+                            val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                            if (!prefs.getBoolean("asked_battery", false) &&
+                                !pm.isIgnoringBatteryOptimizations(packageName)
+                            ) {
+                                prefs.edit().putBoolean("asked_battery", true).apply()
+                                startActivity(
+                                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                        data = Uri.parse("package:$packageName")
+                                    }
+                                )
+                            }
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
                     "takeLaunchPayload" -> result.success(CommunityNotifier.takePayload(intent))
                     else -> result.notImplemented()
                 }
@@ -357,6 +380,26 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    /**
+     * Playback notification channel, created before audio_service so it is
+     * visible on the lock screen (some phones hide it otherwise).
+     */
+    private fun createMediaChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (nm.getNotificationChannel(MEDIA_CHANNEL_ID) != null) return
+        val channel = android.app.NotificationChannel(
+            MEDIA_CHANNEL_ID,
+            "Rynox",
+            android.app.NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Controles de reproducción de Rynox"
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            setShowBadge(false)
+        }
+        nm.createNotificationChannel(channel)
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -421,6 +464,7 @@ class MainActivity : AudioServiceActivity() {
         private const val STORAGE_CHANNEL = "rynox/storage"
         private const val UPDATER_CHANNEL = "rynox/updater"
         private const val WIDGET_CHANNEL = "rynox/widget"
+        private const val MEDIA_CHANNEL_ID = "com.rynox.channel.audio"
         private const val NOTIFICATIONS_CHANNEL = "rynox/notifications"
         private const val PROGRESS_CHANNEL = "rynox/progress"
         private const val LOCAL_MUSIC_CHANNEL = "rynox/local_music"

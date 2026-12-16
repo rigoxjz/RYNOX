@@ -69,6 +69,15 @@ class NotificationDao {
     }
   }
 
+  /// Asks (once) to exempt Rynox from battery optimization so the system does
+  /// not kill music playback or hide its notification (Huawei, Xiaomi...).
+  static Future<void> requestIgnoreBatteryOptimizations() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('requestIgnoreBatteryOptimizations');
+    } catch (_) {}
+  }
+
   static Future<bool> show({
     required int id,
     required String title,

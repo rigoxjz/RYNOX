@@ -28,6 +28,7 @@ import 'dao/error_report_dao.dart';
 import 'dao/home_widget_dao.dart';
 import 'dao/innertube_dao.dart';
 import 'dao/lyrics_dao.dart';
+import 'dao/notification_dao.dart';
 import 'dao/playlist_dao.dart';
 import 'dao/profile_dao.dart';
 import 'dao/storage_access_dao.dart';
@@ -58,7 +59,7 @@ Future<void> main() async {
     builder: () => RynoxAudioHandler(),
     config: const AudioServiceConfig(
       androidNotificationChannelId:
-          'mx.com.softwarescobedo.apolo.channel.audio',
+          'com.rynox.channel.audio',
       androidNotificationChannelName: 'Rynox',
       androidNotificationChannelDescription:
           'Controles de reproducción de Rynox',
@@ -73,6 +74,20 @@ Future<void> main() async {
   HomeWidgetDao(_globalAudioHandler).start();
 
   runApp(AppleYtmApp(audioHandler: _globalAudioHandler));
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => _askBackgroundPermissions(),
+  );
+}
+
+/// The playback notification needs the notification permission (Android 13+)
+/// and, on phones that kill background apps, the battery exemption.
+Future<void> _askBackgroundPermissions() async {
+  if (!Platform.isAndroid) return;
+  if (!await NotificationDao.hasPermission()) {
+    await NotificationDao.requestPermission();
+  }
+  await Future<void>.delayed(const Duration(seconds: 2));
+  await NotificationDao.requestIgnoreBatteryOptimizations();
 }
 
 class AppleYtmApp extends StatefulWidget {
