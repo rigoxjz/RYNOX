@@ -329,22 +329,65 @@ class YtmDao {
         .toList();
   }
 
-  Future<List<SearchSuggestionDto>> suggestions(String input) async {
-    if (input.trim().isEmpty) return const [];
+  Future<List<SearchSuggestionDto>> suggestions(String input) async =>
+      (await suggestionsFull(input)).texts;
+
+  /// Autocomplete for [input]: ways to finish the query, plus YouTube
+  /// Music's quick results for what's typed so far (the artist, an album,
+  /// a few songs) to open without searching.
+  Future<({List<SearchSuggestionDto> texts, List<CardDto> cards})>
+      suggestionsFull(String input) async {
+    if (input.trim().isEmpty) return (texts: const <SearchSuggestionDto>[], cards: const <CardDto>[]);
     final resp = await _api.call('music/get_search_suggestions', {'input': input});
-    final contents = _list(resp['contents']);
-    if (contents.isEmpty) return const [];
-    final items = _list(contents[0]['searchSuggestionsSectionRenderer']?['contents']);
-    final out = <SearchSuggestionDto>[];
+    final texts = <SearchSuggestionDto>[];
+    final cards = <CardDto>[];
+    // YouTube ships two layouts (searchSuggestionsSectionRenderer, or a
+    // sectionListRenderer of musicShelfRenderers): take the items wherever
+    // they are, in order.
+    final items = <Map<String, dynamic>>[];
+    void collect(Object? node) {
+      if (node is List) {
+        node.forEach(collect);
+      } else if (node is Map<String, dynamic>) {
+        if (node.containsKey('searchSuggestionRenderer') ||
+            node.containsKey('historySuggestionRenderer') ||
+            node.containsKey('musicResponsiveListItemRenderer')) {
+          items.add(node);
+        } else {
+          node.values.forEach(collect);
+        }
+      }
+    }
+
+    collect(resp['contents']);
     for (final item in items) {
       final hist = _map(item['historySuggestionRenderer']);
       final r = hist.isNotEmpty ? hist : _map(item['searchSuggestionRenderer']);
       final txt = _text(r['suggestion']);
       if (txt != null && txt.isNotEmpty) {
-        out.add(SearchSuggestionDto(text: txt));
+        texts.add(SearchSuggestionDto(text: txt));
+        continue;
       }
+      final row = _map(item['musicResponsiveListItemRenderer']);
+      if (row.isEmpty) continue;
+      final card = _parseListCard(row);
+      if (card != null) {
+        cards.add(card);
+        continue;
+      }
+      final track = _parseListItem(row);
+      if (track == null) continue;
+      final flex = _list(row['flexColumns']);
+      cards.add(CardDto(
+        title: track.title,
+        subtitle: flex.length > 1
+            ? (_text(flex[1]['musicResponsiveListItemFlexColumnRenderer']?['text']) ?? '')
+            : track.artistLine,
+        thumbs: track.thumbs,
+        target: TargetDto.song(track),
+      ));
     }
-    return out;
+    return (texts: texts, cards: cards);
   }
 
   List<Map<String, dynamic>> _searchRows(Map<String, dynamic> v) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 
 import '../app/apple_music_theme.dart';
@@ -16,6 +18,7 @@ import 'video_player_view.dart';
 import 'youtube_link_opener.dart';
 import '../dao/youtube_link.dart';
 import 'widgets/artwork_image.dart';
+import 'widgets/search_suggestion_row.dart';
 import 'widgets/track_tile.dart';
 import 'widgets/video_tiles.dart';
 
@@ -177,10 +180,7 @@ class _SearchViewState extends State<SearchView> {
       ytmDao: widget.ytmDao,
       player: widget.player,
       downloads: widget.downloads,
-      onSearch: (q) {
-        _textController.text = q;
-        widget.controller.submitSearch(q);
-      },
+      onSearch: _search,
     );
     return true;
   }
@@ -194,6 +194,7 @@ class _SearchViewState extends State<SearchView> {
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onSearchChanged);
     _textController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
@@ -248,8 +249,7 @@ class _SearchViewState extends State<SearchView> {
                     },
                     onSubmitted: (q) {
                       if (_maybeOpenLink(q)) return;
-                      _dismissKeyboard();
-                      widget.controller.submitSearch(q);
+                      _search(q);
                     },
                     onSuffixTap: () {
                       _textController.clear();
@@ -285,12 +285,11 @@ class _SearchViewState extends State<SearchView> {
                           (SearchTab.artists, 'Artistas'),
                           (SearchTab.albums, 'Álbumes'),
                           (SearchTab.playlists, 'Playlists'),
-                          (SearchTab.videos, 'Videos'),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: GestureDetector(
-                              onTap: () => widget.controller.setTab(entry.$1),
+                              onTap: () => _setTab(entry.$1),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -645,11 +644,7 @@ class _SearchViewState extends State<SearchView> {
                       final q = widget.controller.history[i];
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          _dismissKeyboard();
-                          _textController.text = q;
-                          widget.controller.submitSearch(q);
-                        },
+                        onTap: () => _search(q),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 18,
@@ -694,36 +689,7 @@ class _SearchViewState extends State<SearchView> {
                   ),
                 ),
                 SliverToBoxAdapter(child: SizedBox(height: 140)),
-              ] else
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          CupertinoIcons.music_note_2,
-                          size: 46,
-                          color: AppleMusicTheme.labelTertiary(context),
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          'Busca canciones, álbumes o artistas\n',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppleMusicTheme.labelSecondary(context),
-                            fontSize: 15,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
+    ];
   }
 
   /// No internet: matches among the downloaded and local songs.
@@ -973,6 +939,117 @@ class _SearchViewState extends State<SearchView> {
           ),
         ),
       );
+
+  /// Autocomplete while typing: past searches that match, ways to finish
+  /// the query, and quick results (artist, album, songs) to open directly.
+  List<Widget> _buildSuggestionSlivers(BuildContext context) {
+    final c = widget.controller;
+    final query = c.query;
+    void search(String q) => _search(q);
+
+    void fill(String q) {
+      final text = '$q ';
+      _textController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      c.onQueryChanged(text);
+      _searchFocusNode.requestFocus();
+    }
+
+    return [
+      SliverList.list(
+        children: [
+          for (final h in c.historyMatches)
+            SearchSuggestionRow(
+              text: h,
+              query: query,
+              icon: CupertinoIcons.clock,
+              onTap: () => search(h),
+              onFill: () => fill(h),
+            ),
+          for (final s in c.suggestions.take(8))
+            SearchSuggestionRow(
+              text: s.text,
+              query: query,
+              onTap: () => search(s.text),
+              onFill: () => fill(s.text),
+            ),
+          if (c.quickResults.isNotEmpty) ...[
+            const SuggestionHeader('Resultados rápidos'),
+            for (final card in c.quickResults)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _dismissKeyboard();
+                  _openCard(context, card);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      ArtworkImage(
+                        thumbs: card.thumbs,
+                        size: 48,
+                        borderRadius: 6,
+                        round: card.round,
+                        cdnPx: 226,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              card.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppleMusicTheme.labelPrimary(context),
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (card.subtitle.isNotEmpty)
+                              Text(
+                                card.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppleMusicTheme.labelSecondary(
+                                    context,
+                                  ),
+                                  fontSize: 13,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (card.target.kind == TargetKind.song)
+                        Icon(
+                          CupertinoIcons.play_fill,
+                          size: 16,
+                          color: AppleMusicTheme.accent,
+                        )
+                      else
+                        Icon(
+                          CupertinoIcons.chevron_right,
+                          size: 15,
+                          color: AppleMusicTheme.labelTertiary(context),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 140),
+        ],
+      ),
+    ];
+  }
 
   void _openCard(BuildContext context, CardDto card) {
     _dismissKeyboard();

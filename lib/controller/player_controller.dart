@@ -612,6 +612,24 @@ class PlayerController extends ChangeNotifier {
   void setCanvasMode(CanvasMode mode) =>
       _saveSettings(_settings.copyWith(canvas: mode));
 
+  /// The official video of [track] for "Ver video" (same lookup and cache as
+  /// the Canvas); the song's own id when there's none.
+  Future<String> videoIdFor(TrackDto track) async {
+    if (track.musicVideo || track.video) return track.id;
+    try {
+      final String? videoId;
+      if (_canvasIds.containsKey(track.id)) {
+        videoId = _canvasIds[track.id];
+      } else {
+        videoId = await _ytmDao.fetchVideoCounterpart(track);
+        _canvasIds[track.id] = videoId;
+      }
+      return videoId ?? track.id;
+    } catch (_) {
+      return track.id;
+    }
+  }
+
   /// Song id → its Canvas video id (null: it has none), so each song is
   /// looked up once per session.
   final Map<String, String?> _canvasIds = {};
