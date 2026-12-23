@@ -25,6 +25,10 @@ class LocalPlaylistDto {
     this.thumbs = const [],
   });
 
+  static const String favoritesId = 'pl_favorites';
+
+  bool get isFavorites => id == favoritesId;
+
   /// `sourceId` prefix of playlists imported from Spotify.
   static const String spotifySourcePrefix = 'spotify:playlist:';
 

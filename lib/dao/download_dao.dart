@@ -643,4 +643,34 @@ class DownloadDao {
 
   static String _safeFileName(String s) =>
       s.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+
+  /// Deletes several downloads (audio, cover and lyrics) and saves the index
+  /// once. Returns how many were removed.
+  Future<int> deleteDownloads(Iterable<String> videoIds) async {
+    await init();
+    var removed = 0;
+    for (final videoId in videoIds) {
+      final entry = _index.remove(videoId);
+      if (entry == null) continue;
+      removed++;
+      try {
+        final af = File(entry.audioPath);
+        if (await af.exists()) await af.delete();
+        if (entry.coverPath != null) {
+          final cf = File(entry.coverPath!);
+          if (await cf.exists()) await cf.delete();
+        }
+        final lf = File('${_rootDir!.path}/lyrics/${_safeFileName(videoId)}.json');
+        if (await lf.exists()) await lf.delete();
+      } catch (_) {
+        // A file we can't delete must not keep the song in the Library.
+      }
+    }
+    if (removed > 0) {
+      await _saveIndex();
+      BackupDao.scheduleBackup(reason: 'delete_download');
+    }
+    return removed;
+  }
+
 }

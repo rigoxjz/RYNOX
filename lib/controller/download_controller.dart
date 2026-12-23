@@ -384,6 +384,19 @@ class DownloadController extends ChangeNotifier {
     notifyListeners();
   }
 
+
+  /// Deletes many downloads at once (a whole playlist or album).
+  Future<int> deleteDownloads(Iterable<String> videoIds) async {
+    final ids = videoIds
+        .where((id) => !id.startsWith(TrackDto.localPrefix))
+        .toSet();
+    if (ids.isEmpty) return 0;
+    final removed = await _downloadDao.deleteDownloads(ids);
+    _setDownloads(_downloadDao.allDownloads);
+    notifyListeners();
+    return removed;
+  }
+
   // ---------------------------------------------------------- Recovery
 
   bool _recovering = false;

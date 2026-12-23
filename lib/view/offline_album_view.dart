@@ -3,9 +3,11 @@ import 'package:flutter/cupertino.dart';
 import '../app/apple_music_theme.dart';
 import '../controller/download_controller.dart';
 import '../controller/player_controller.dart';
+import '../controller/playlist_controller.dart';
 import '../dao/spotify_matcher.dart';
 import '../dto/download_dto.dart';
 import 'widgets/artwork_image.dart';
+import 'widgets/library_item_actions.dart';
 import 'widgets/track_tile.dart';
 
 /// 100% Offline Apple Music-style album view for downloaded tracks grouped by album.
@@ -75,6 +77,23 @@ class _OfflineAlbumViewState extends State<OfflineAlbumView> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        trailing: sorted.isEmpty
+            ? null
+            : CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: () => showAlbumActions(
+                  context,
+                  name: albumTitle,
+                  entries: sorted,
+                  downloads: downloads,
+                  player: player,
+                  playlists: PlaylistScope.maybeOf(context),
+                  onDeleted: () {
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                ),
+                child: const Icon(CupertinoIcons.ellipsis_circle, size: 22),
+              ),
       ),
       child: ListenableBuilder(
         listenable: Listenable.merge([player, downloads]),
