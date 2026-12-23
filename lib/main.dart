@@ -5,6 +5,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
+import 'package:video_player_media_kit/video_player_media_kit.dart';
 
 import 'app/apple_music_theme.dart';
 import 'controller/cloud_sync_controller.dart';
@@ -18,6 +19,8 @@ import 'controller/player_controller.dart';
 import 'controller/playlist_controller.dart';
 import 'controller/profile_controller.dart';
 import 'controller/search_controller.dart';
+import 'controller/video_controller.dart';
+import 'controller/video_session.dart';
 import 'dao/rynox_audio_handler.dart';
 import 'dao/art_dao.dart';
 import 'dao/audio_proxy_dao.dart';
@@ -34,6 +37,7 @@ import 'dao/profile_dao.dart';
 import 'dao/storage_access_dao.dart';
 import 'dao/stream_dao.dart';
 import 'dao/update_dao.dart';
+import 'dao/video_dao.dart';
 import 'dao/ytm_dao.dart';
 import 'view/root_shell.dart';
 
@@ -46,6 +50,8 @@ Future<void> main() async {
 
   // just_audio has no native Linux backend: route it through media_kit (libmpv).
   if (Platform.isLinux) JustAudioMediaKit.ensureInitialized(linux: true);
+  // Same for video_player (Videos section); Android/iOS keep the native one.
+  VideoPlayerMediaKit.ensureInitialized(linux: true);
 
   // audio_service only has Android/iOS/macOS/web backends; on desktop the
   // handler is used directly (no system notification).
@@ -122,6 +128,9 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
   late final ProfileController _profileController;
   late final PlayHistoryController _historyController;
   late final CommunityNoticeController _noticeController;
+  late final VideoController _videoController;
+  late final VideoSession _videoSession;
+  String? _videoProfileId;
   late final Future<void> _initFuture;
 
   @override
@@ -166,6 +175,14 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
 
     _noticeController = CommunityNoticeController(_playerController);
 
+    _videoController = VideoController(
+      VideoDao(_innerTubeDao, _streamDao),
+      _streamDao,
+      () => _profileController.activeProfileId,
+    );
+    _videoSession = VideoSession(_videoController, _playerController);
+    _profileController.addListener(_syncVideoProfile);
+
     // "Buscar" without internet looks through the songs on the phone.
     _searchController.offlineLibrary = () async {
       final local = LocalMusicController.instance;
@@ -200,6 +217,7 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
     await StorageAccessDao.waitUntilResolved();
     await BackupDao.restoreIfNeeded();
     await _profileController.init();
+    _syncVideoProfile();
     await _historyController.init();
     // Cuenta opcional en Supabase: respalda nombre/foto, favoritos, playlists
     // e historial cuando hay sesión iniciada.
@@ -229,6 +247,14 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
     }
   }
 
+  /// Saved videos and video favorites follow the active profile.
+  void _syncVideoProfile() {
+    final id = _profileController.activeProfileId;
+    if (id == _videoProfileId) return;
+    _videoProfileId = id;
+    unawaited(_videoController.switchProfile(id));
+  }
+
   void _syncFavoriteStar() {
     final track = _playerController.currentTrack;
     _audioHandler.setFavorite(
@@ -247,6 +273,9 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _noticeController.dispose();
+    _profileController.removeListener(_syncVideoProfile);
+    _videoSession.dispose();
+    _videoController.dispose();
     _playerController.removeListener(_syncFavoriteStar);
     _playlistController.removeListener(_syncFavoriteStar);
     _homeController.dispose();
@@ -268,20 +297,24 @@ class _AppleYtmAppState extends State<AppleYtmApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return PlaylistScope(
       controller: _playlistController,
-      child: CupertinoApp(
-        title: 'Rynox',
-        debugShowCheckedModeBanner: false,
-        theme: AppleMusicTheme.darkTheme,
-        home: RootShell(
-          ytmDao: _ytmDao,
-          homeController: _homeController,
-          searchController: _searchController,
-          playerController: _playerController,
-          lyricsController: _lyricsController,
-          downloadController: _downloadController,
-          profileController: _profileController,
-          historyController: _historyController,
-          initFuture: _initFuture,
+      child: VideoScope(
+        controller: _videoController,
+        session: _videoSession,
+        child: CupertinoApp(
+          title: 'Rynox',
+          debugShowCheckedModeBanner: false,
+          theme: AppleMusicTheme.darkTheme,
+          home: RootShell(
+            ytmDao: _ytmDao,
+            homeController: _homeController,
+            searchController: _searchController,
+            playerController: _playerController,
+            lyricsController: _lyricsController,
+            downloadController: _downloadController,
+            profileController: _profileController,
+            historyController: _historyController,
+            initFuture: _initFuture,
+          ),
         ),
       ),
     );

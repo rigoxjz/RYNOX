@@ -4,24 +4,36 @@ import '../app/apple_music_theme.dart';
 import '../controller/download_controller.dart';
 import '../controller/player_controller.dart';
 import '../controller/search_controller.dart';
+import '../controller/video_controller.dart';
 import '../dao/link_song_dao.dart';
 import '../dao/ytm_dao.dart';
 import '../dto/track_dto.dart';
+import '../dto/video_dto.dart';
 import 'artist_view.dart';
 import 'collection_view.dart';
 import 'link_song_sheet.dart';
+import 'video_player_view.dart';
 import 'youtube_link_opener.dart';
 import '../dao/youtube_link.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/track_tile.dart';
+import 'widgets/video_tiles.dart';
 
 /// Apple Music-style "Buscar" tab with CupertinoSearchTextField, live suggestions,
-/// segmented filter control (Canciones, Álbumes, Artistas, Playlists), and results.
+/// segmented filter control (Canciones, Videos, Álbumes, Artistas, Playlists), and results.
+///
+/// The app's only search box: with [videos] the "Videos" filter searches
+/// YouTube and opens the video player, so music and videos are found in
+/// the same place.
 class SearchView extends StatefulWidget {
   final MusicSearchController controller;
   final YtmDao ytmDao;
   final PlayerController player;
   final DownloadController downloads;
+
+  /// Null where the platform doesn't play videos: "Videos" then lists
+  /// YouTube Music's videos as songs.
+  final VideoController? videos;
 
   const SearchView({
     super.key,
@@ -29,6 +41,7 @@ class SearchView extends StatefulWidget {
     required this.ytmDao,
     required this.player,
     required this.downloads,
+    this.videos,
   });
 
   @override
@@ -42,9 +55,107 @@ class _SearchViewState extends State<SearchView> {
 
   String? _lastLinkOpened;
 
+  /// The "Videos" filter is on and shows real YouTube videos.
+  bool get _videoMode =>
+      widget.videos != null && widget.controller.tab == SearchTab.videos;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onSearchChanged);
+    _scrollController.addListener(_maybeLoadMoreVideos);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onSearchChanged());
+  }
+
+  void _onSearchChanged() {
+    if (!mounted) return;
+    if (widget.controller.takeFocusRequest()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocusNode.requestFocus();
+      });
+    }
+    _syncVideos();
+  }
+
+  /// The "Videos" filter shows YouTube's videos for what was last searched
+  /// (also when the search came from elsewhere, like a shared text).
+  void _syncVideos() {
+    final v = widget.videos;
+    final r = widget.controller.results;
+    if (!_videoMode || v == null || r == null || v.searching) return;
+    final q = r.query.trim();
+    if (q.isEmpty || v.query.toLowerCase() == q.toLowerCase()) return;
+    unawaited(v.search(q));
+  }
+
+  void _maybeLoadMoreVideos() {
+    final v = widget.videos;
+    if (!_videoMode || v == null || v.query.isEmpty || !v.canLoadMore) return;
+    if (_scrollController.position.extentAfter < 900) {
+      unawaited(v.loadMore());
+    }
+  }
+
+  /// Searches [raw]: the songs, albums and artists, and the videos.
+  void _search(String raw) {
+    final q = raw.trim();
+    if (q.isEmpty) return;
+    _dismissKeyboard();
+    if (_textController.text != raw) _textController.text = q;
+    unawaited(widget.controller.submitSearch(q));
+    final v = widget.videos;
+    if (v != null) unawaited(v.search(q));
+  }
+
+  void _setTab(SearchTab tab) {
+    widget.controller.setTab(tab);
+    final v = widget.videos;
+    final text = _textController.text;
+    if (tab != SearchTab.videos || v == null || v.searching) return;
+    // Typing something not searched yet: YouTube's autocomplete for it.
+    if (text.trim().isNotEmpty &&
+        text.trim().toLowerCase() != v.query.toLowerCase()) {
+      v.typing(text);
+    }
+  }
+
+  void _openVideo(VideoDto video) {
+    _dismissKeyboard();
+    final v = widget.videos;
+    if (v == null) return;
+    unawaited(
+      VideoPlayerView.open(
+        context,
+        video: video,
+        videos: v,
+        player: widget.player,
+        downloads: widget.downloads,
+      ),
+    );
+  }
+
+  void _videoActions(VideoDto video) {
+    final v = widget.videos;
+    if (v == null) return;
+    showVideoSaveSheet(
+      context,
+      video: video,
+      videos: v,
+      downloads: widget.downloads,
+      favorite: true,
+    );
+  }
+
   /// A YouTube or TikTok link in the search box opens "Canción del TikTok" instead of
   /// a regular search. Returns true when it did.
   bool _maybeOpenLink(String text) {
+    // In "Videos" a video link opens the video itself.
+    final videoId = _videoMode ? YoutubeLink.videoId(text) : null;
+    if (videoId != null) {
+      _lastLinkOpened = text.trim();
+      _openVideo(VideoDto(id: videoId, title: '', channel: ''));
+      return true;
+    }
     if (YoutubeLink.isYoutubeLink(text)) {
       _dismissKeyboard();
       _lastLinkOpened = text.trim();
@@ -97,6 +208,7 @@ class _SearchViewState extends State<SearchView> {
           widget.controller,
           widget.player,
           widget.downloads,
+          ?widget.videos,
         ]),
         builder: (context, _) {
           final results = widget.controller.results;
@@ -117,7 +229,9 @@ class _SearchViewState extends State<SearchView> {
                   child: CupertinoSearchTextField(
                     controller: _textController,
                     focusNode: _searchFocusNode,
-                    placeholder: 'Canciones, artistas o un link',
+                    placeholder: _videoMode
+                        ? 'Videos de YouTube o un link'
+                        : 'Canciones, artistas o un link',
                     onChanged: (q) {
                       // Pasting a YouTube or TikTok link opens it right away.
                       if (YoutubeLink.isYoutubeLink(q)) {
@@ -130,6 +244,7 @@ class _SearchViewState extends State<SearchView> {
                         return;
                       }
                       if (url == null) widget.controller.onQueryChanged(q);
+                      if (_videoMode) widget.videos!.typing(q);
                     },
                     onSubmitted: (q) {
                       if (_maybeOpenLink(q)) return;
@@ -139,77 +254,23 @@ class _SearchViewState extends State<SearchView> {
                     onSuffixTap: () {
                       _textController.clear();
                       widget.controller.clear();
+                      final v = widget.videos;
+                      if (v != null) {
+                        v.typing('');
+                        unawaited(v.search(''));
+                      }
                     },
                   ),
                 ),
               ),
-              if (widget.controller.searching)
-                SliverFillRemaining(
-                  child: Center(child: CupertinoActivityIndicator(radius: 14)),
-                )
-              else if (suggestions.isNotEmpty && results == null)
-                SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) {
-                      final s = suggestions[i];
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          _dismissKeyboard();
-                          _textController.text = s.text;
-                          widget.controller.submitSearch(s.text);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                CupertinoIcons.search,
-                                size: 18,
-                                color: AppleMusicTheme.labelSecondary(context),
-                              ),
-                              SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  s.text,
-                                  style: TextStyle(
-                                    color: AppleMusicTheme.labelPrimary(context),
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                    childCount: suggestions.length,
-                  ),
-                )
-              else if (widget.controller.offlineTracks != null)
-                ..._buildOfflineSlivers(
-                  context,
-                  widget.controller.offlineTracks!,
-                )
-              else if (widget.controller.error != null)
-                SliverFillRemaining(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        widget.controller.error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppleMusicTheme.labelSecondary(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              else if (results != null) ...[
+              // Videos supported: the filters are always there, so
+              // "Videos" can be picked before searching.
+              if (widget.videos != null ||
+                  (results != null &&
+                      !widget.controller.searching &&
+                      !widget.controller.showingSuggestions &&
+                      widget.controller.offlineTracks == null &&
+                      widget.controller.error == null))
                 SliverToBoxAdapter(
                   child: SizedBox(
                     height: 44,
@@ -220,6 +281,7 @@ class _SearchViewState extends State<SearchView> {
                         for (final entry in const [
                           (SearchTab.all, 'Sin filtros'),
                           (SearchTab.songs, 'Canciones'),
+                          (SearchTab.videos, 'Videos'),
                           (SearchTab.artists, 'Artistas'),
                           (SearchTab.albums, 'Álbumes'),
                           (SearchTab.playlists, 'Playlists'),
@@ -259,6 +321,38 @@ class _SearchViewState extends State<SearchView> {
                     ),
                   ),
                 ),
+              if (_videoMode)
+                ..._buildVideoSlivers(context)
+              else if (widget.controller.searching)
+                SliverFillRemaining(
+                  child: Center(child: CupertinoActivityIndicator(radius: 14)),
+                )
+              else if (widget.controller.showingSuggestions &&
+                  (suggestions.isNotEmpty ||
+                      widget.controller.quickResults.isNotEmpty ||
+                      widget.controller.historyMatches.isNotEmpty))
+                ..._buildSuggestionSlivers(context)
+              else if (widget.controller.offlineTracks != null)
+                ..._buildOfflineSlivers(
+                  context,
+                  widget.controller.offlineTracks!,
+                )
+              else if (widget.controller.error != null)
+                SliverFillRemaining(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        widget.controller.error!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppleMusicTheme.labelSecondary(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else if (results != null) ...[
                 ..._buildResultSlivers(context, results),
                 if (widget.controller.canLoadMoreForCurrentTab)
                   SliverToBoxAdapter(
@@ -288,7 +382,232 @@ class _SearchViewState extends State<SearchView> {
                     ),
                   ),
                 SliverToBoxAdapter(child: SizedBox(height: 140)),
-              ] else if (widget.controller.history.isNotEmpty) ...[
+              ] else if (widget.controller.history.isNotEmpty)
+                ..._buildHistorySlivers(context)
+ else
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          CupertinoIcons.music_note_2,
+                          size: 46,
+                          color: AppleMusicTheme.labelTertiary(context),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          widget.videos != null
+                              ? 'Busca canciones, artistas o videos\n'
+                              : 'Busca canciones, álbumes o artistas\n',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppleMusicTheme.labelSecondary(context),
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// The "Videos" filter: YouTube's autocomplete while typing, then the
+  /// videos found; before searching, the past searches.
+  List<Widget> _buildVideoSlivers(BuildContext context) {
+    final v = widget.videos!;
+    final c = widget.controller;
+    final typed = _textController.text;
+    final matches = c.historyMatches;
+    final bottom = SliverToBoxAdapter(
+      child: SizedBox(height: 140 + MediaQuery.of(context).padding.bottom),
+    );
+
+    if (v.showingCompletions &&
+        typed.trim().isNotEmpty &&
+        (v.completions.isNotEmpty || matches.isNotEmpty)) {
+      void fill(String q) {
+        final text = '$q ';
+        _textController.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        c.onQueryChanged(text);
+        v.typing(text);
+        _searchFocusNode.requestFocus();
+      }
+
+      final mine = matches.map((m) => m.toLowerCase()).toSet();
+      return [
+        SliverList.list(
+          children: [
+            for (final h in matches)
+              SearchSuggestionRow(
+                text: h,
+                query: typed,
+                icon: CupertinoIcons.clock,
+                onTap: () => _search(h),
+                onFill: () => fill(h),
+              ),
+            for (final q in v.completions.take(10))
+              if (!mine.contains(q.toLowerCase()))
+                SearchSuggestionRow(
+                  text: q,
+                  query: typed,
+                  onTap: () => _search(q),
+                  onFill: () => fill(q),
+                ),
+          ],
+        ),
+        bottom,
+      ];
+    }
+
+    if (v.query.isEmpty) {
+      if (c.history.isNotEmpty) return _buildHistorySlivers(context);
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _centerMessage(
+            CupertinoIcons.play_rectangle,
+            'Busca cualquier video de YouTube\no pega su link',
+          ),
+        ),
+      ];
+    }
+
+    if (v.searching) {
+      return const [
+        SliverFillRemaining(
+          child: Center(child: CupertinoActivityIndicator(radius: 14)),
+        ),
+      ];
+    }
+    final error = v.searchError;
+    if (error != null || v.results.isEmpty) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _centerMessage(
+            CupertinoIcons.search,
+            error ?? 'Sin videos para “${v.query}”.',
+          ),
+        ),
+      ];
+    }
+    final results = v.results;
+    return [
+      SliverList.builder(
+        itemCount: results.length,
+        itemBuilder: (context, i) => _videoCard(results[i]),
+      ),
+      if (v.loadingMore)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: CupertinoActivityIndicator(),
+          ),
+        ),
+      bottom,
+    ];
+  }
+
+  Widget _videoCard(VideoDto video) {
+    final v = widget.videos!;
+    final saved = v.savedEntry(video.id);
+    return VideoCard(
+      video: video,
+      saved: saved != null,
+      favorite: v.isFavorite(video.id),
+      localThumbPath: saved == null ? null : v.thumbPathOf(saved),
+      onTap: () => _openVideo(video),
+      onLongPress: () => _videoActions(video),
+    );
+  }
+
+  /// "Sin filtros": the first videos found, with a way to see them all.
+  List<Widget> _buildVideoShelf(BuildContext context, String query) {
+    final v = widget.videos;
+    if (v == null ||
+        v.query.toLowerCase() != query.trim().toLowerCase() ||
+        v.results.isEmpty) {
+      return const [];
+    }
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Videos',
+                  style: TextStyle(
+                    color: AppleMusicTheme.labelPrimary(context),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                onPressed: () => _setTab(SearchTab.videos),
+                child: const Text(
+                  'Ver todos',
+                  style: TextStyle(
+                    color: AppleMusicTheme.accent,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: VideoCarousel(
+          videos: v.results.take(10).toList(),
+          onTap: _openVideo,
+          onLongPress: _videoActions,
+        ),
+      ),
+    ];
+  }
+
+  Widget _centerMessage(IconData icon, String text) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 0, 32, 120),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 46, color: AppleMusicTheme.labelTertiary(context)),
+            const SizedBox(height: 12),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppleMusicTheme.labelSecondary(context),
+                fontSize: 15,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Past searches, to search again with a tap.
+  List<Widget> _buildHistorySlivers(BuildContext context) {
+    return [
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
@@ -496,12 +815,14 @@ class _SearchViewState extends State<SearchView> {
             ),
             _buildCardsSliver(context, cards, ''),
           ],
+          ..._buildVideoShelf(context, results.query),
           if (tracks.isNotEmpty) ...[
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
                 child: Text(
-                  'Canciones y videos',
+                  // Real videos have their own row above.
+                  widget.videos != null ? 'Canciones' : 'Canciones y videos',
                   style: TextStyle(
                     color: AppleMusicTheme.labelPrimary(context),
                     fontSize: 17,

@@ -7,7 +7,10 @@ import '../../app/apple_music_theme.dart';
 import '../../controller/download_controller.dart';
 import '../../controller/player_controller.dart';
 import '../../controller/playlist_controller.dart';
+import '../../controller/video_controller.dart';
 import '../../dto/track_dto.dart';
+import '../../dto/video_dto.dart';
+import '../video_player_view.dart';
 import 'artwork_image.dart';
 
 /// Apple Music-style blurred long-press context menu with floating artwork
@@ -23,6 +26,7 @@ Future<void> showTrackContextMenu(
   HapticFeedback.mediumImpact();
   final downloaded = downloadController.isDownloaded(track.id);
   final playlistController = PlaylistScope.maybeOf(context);
+  final videoController = VideoScope.read(context);
 
   await showGeneralDialog<void>(
     context: context,
@@ -144,6 +148,26 @@ Future<void> showTrackContextMenu(
                                 playerController.addToQueue(track);
                               },
                             ),
+                            if (videoController != null &&
+                                videosSupported &&
+                                !track.isLocal) ...[
+                              _divider(),
+                              _ContextActionRow(
+                                label: 'Ver video',
+                                icon: CupertinoIcons.play_rectangle,
+                                onTap: () {
+                                  Navigator.pop(ctx);
+                                  VideoPlayerView.open(
+                                    context,
+                                    video: VideoDto.fromTrack(track),
+                                    song: track,
+                                    videos: videoController,
+                                    player: playerController,
+                                    downloads: downloadController,
+                                  );
+                                },
+                              ),
+                            ],
                             if (playlistController != null) ...[
                               _divider(),
                               _ContextActionRow(

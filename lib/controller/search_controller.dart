@@ -20,6 +20,7 @@ class MusicSearchController extends ChangeNotifier {
   String _query = '';
   SearchTab _tab = SearchTab.all;
   List<SearchSuggestionDto> _suggestions = const [];
+  List<CardDto> _quickResults = const [];
   List<String> _history = [];
   SearchResultsDto? _results;
   bool _searching = false;
@@ -40,6 +41,29 @@ class MusicSearchController extends ChangeNotifier {
   String get query => _query;
   SearchTab get tab => _tab;
   List<SearchSuggestionDto> get suggestions => _suggestions;
+
+  /// Artist, album and songs YouTube Music matches with what's typed so
+  /// far, to open without searching.
+  List<CardDto> get quickResults => _quickResults;
+
+  /// Past searches that start like what's typed (at most three).
+  List<String> get historyMatches {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    return _history
+        .where((h) => h.toLowerCase() != q && h.toLowerCase().startsWith(q))
+        .take(3)
+        .toList();
+  }
+
+  /// The user is typing something other than what the results are for:
+  /// show the autocomplete instead of the old results.
+  bool get showingSuggestions {
+    final q = _query.trim();
+    if (q.isEmpty || _offlineTracks != null) return false;
+    final r = _results;
+    return r == null || r.query.trim().toLowerCase() != q.toLowerCase();
+  }
   List<String> get history => List.unmodifiable(_history);
   SearchResultsDto? get results => _results;
   bool get searching => _searching;
@@ -212,11 +236,28 @@ class MusicSearchController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _wantsFocus = false;
+
+  /// Another screen (the Videos tab's search button) asks Buscar to put
+  /// the keyboard on its box.
+  void requestFocus() {
+    _wantsFocus = true;
+    notifyListeners();
+  }
+
+  /// True once after [requestFocus]: the search screen takes it.
+  bool takeFocusRequest() {
+    final wanted = _wantsFocus;
+    _wantsFocus = false;
+    return wanted;
+  }
+
   void onQueryChanged(String value) {
     _query = value;
     _debounce?.cancel();
     if (value.trim().isEmpty) {
       _suggestions = const [];
+      _quickResults = const [];
       _results = null;
       _error = null;
       _offlineTracks = null;
@@ -224,13 +265,14 @@ class MusicSearchController extends ChangeNotifier {
       return;
     }
     notifyListeners();
-    _debounce = Timer(const Duration(milliseconds: 260), () async {
+    _debounce = Timer(const Duration(milliseconds: 180), () async {
       final round = ++_suggestRound;
       // Offline: filter the songs on the phone as the user types.
       if (!(await NetworkDao.status()).connected) {
         final found = await _searchOffline(value);
         if (round == _suggestRound) {
           _suggestions = const [];
+          _quickResults = const [];
           _results = null;
           _error = null;
           _offlineTracks = found;
@@ -243,9 +285,14 @@ class MusicSearchController extends ChangeNotifier {
         notifyListeners();
       }
       try {
-        final list = await _ytmDao.suggestions(value.trim());
+        final found = await _ytmDao.suggestionsFull(value.trim());
         if (round == _suggestRound) {
-          _suggestions = list;
+          final fromHistory = historyMatches.map((h) => h.toLowerCase()).toSet();
+          _suggestions = [
+            for (final s in found.texts)
+              if (!fromHistory.contains(s.text.toLowerCase())) s,
+          ];
+          _quickResults = found.cards;
           notifyListeners();
         }
       } catch (_) {}
@@ -259,6 +306,7 @@ class MusicSearchController extends ChangeNotifier {
     _query = q;
     _recordHistory(q);
     _suggestions = const [];
+    _quickResults = const [];
     _searching = true;
     _error = null;
     _offlineTracks = null;
@@ -330,6 +378,7 @@ class MusicSearchController extends ChangeNotifier {
     _offlineTracks = null;
     _query = '';
     _suggestions = const [];
+    _quickResults = const [];
     _results = null;
     _error = null;
     _searching = false;

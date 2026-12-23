@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import '../dto/stream_dto.dart';
 import '../dto/track_dto.dart';
+import '../dto/video_dto.dart';
 import 'innertube_dao.dart';
 
 /// Direct InnerTube `/player` DAO using VISIONOS client (ported from ytm-rs/src/innertube.rs).
@@ -223,6 +225,7 @@ class StreamDao {
           durationMs: int.tryParse('${f['approxDurationMs'] ?? ''}') ?? 0,
           itag: itag,
           client: client.name,
+          videoId: videoId,
           mimeType: 'video/mp4',
         );
         if (stream.sizeBytes > 0 && await probeProgressive(stream)) {
@@ -231,6 +234,128 @@ class StreamDao {
       }
     }
     return null;
+  }
+
+  /// What the Videos player opens for [videoId]: YouTube's HLS manifest
+  /// (picture and sound together, adapting up to 1080p to the connection),
+  /// or the 360p MP4 with sound when no client offers HLS.
+  Future<VideoSourceDto> resolveVideoPlayback(String videoId) async {
+    Object? error;
+    try {
+      // Only VISIONOS and IOS return an HLS manifest.
+      final (resp, client) =
+          await _playerWithFallback(videoId, const {'ANDROID_VR'});
+      final hls = resp['streamingData']?['hlsManifestUrl'] as String?;
+      if (hls != null && hls.isNotEmpty) {
+        return VideoSourceDto(
+          url: hls,
+          headers: {'User-Agent': client.userAgent},
+          isHls: true,
+        );
+      }
+    } catch (e) {
+      error = e;
+    }
+    final muxed = await resolveMuxedVideo(videoId);
+    if (muxed != null) {
+      return VideoSourceDto(url: muxed.urlOrPath, headers: muxed.headers);
+    }
+    throw error ?? Exception('No se encontró el video $videoId');
+  }
+
+  /// YouTube's 360p MP4 with sound (itag 18). Only ANDROID_VR still gets it.
+  Future<ResolvedAudioDto?> resolveMuxedVideo(String videoId) async {
+    final client = _clients.firstWhere((c) => c.name == 'ANDROID_VR');
+    Map<String, dynamic> resp;
+    try {
+      resp = await _player(videoId, await _api.getVisitorData(), client);
+    } catch (_) {
+      return null;
+    }
+    final formats = (resp['streamingData']?['formats'] as List<dynamic>? ??
+            const [])
+        .whereType<Map<String, dynamic>>();
+    for (final f in formats) {
+      final url = f['url'] as String?;
+      if ((f['itag'] as num?)?.toInt() != 18 || url == null) continue;
+      // Muxed formats come without contentLength: ask the CDN.
+      var size = int.tryParse('${f['contentLength'] ?? ''}') ?? 0;
+      if (size <= 0) {
+        try {
+          final head = await _http
+              .head(Uri.parse(url), headers: {'User-Agent': client.userAgent})
+              .timeout(const Duration(seconds: 10));
+          size = int.tryParse(head.headers['content-length'] ?? '') ?? 0;
+        } catch (_) {}
+      }
+      final stream = ResolvedAudioDto(
+        sourceType: AudioSourceType.visionOsProgressive,
+        urlOrPath: url,
+        headers: {'User-Agent': client.userAgent},
+        sizeBytes: size,
+        durationMs: int.tryParse('${f['approxDurationMs'] ?? ''}') ?? 0,
+        itag: 18,
+        client: client.name,
+        videoId: videoId,
+        mimeType: 'video/mp4',
+      );
+      if (await probeProgressive(stream)) return stream;
+    }
+    return null;
+  }
+
+  /// The two files an HD download joins: the best H.264 video up to
+  /// [maxHeight] and the AAC audio. Null when either is missing.
+  Future<({ResolvedAudioDto video, ResolvedAudioDto audio})?>
+      resolveVideoDownload(String videoId, {int maxHeight = 720}) async {
+    final (resp, client) = await _playerWithFallback(videoId, const {});
+    final formats = (resp['streamingData']?['adaptiveFormats']
+                as List<dynamic>? ??
+            const [])
+        .whereType<Map<String, dynamic>>()
+        .where((f) => (f['url'] as String?)?.isNotEmpty ?? false)
+        .toList();
+
+    ResolvedAudioDto? pick(List<int> itags, String mime) {
+      for (final itag in itags) {
+        for (final f in formats) {
+          if ((f['itag'] as num?)?.toInt() != itag) continue;
+          if (itag == 140 || itag == 141) {
+            // Original audio track first (dubbed videos have several).
+            final track = f['audioTrack'] as Map<String, dynamic>?;
+            if (track != null && track['audioIsDefault'] != true) continue;
+          }
+          return ResolvedAudioDto(
+            sourceType: AudioSourceType.visionOsProgressive,
+            urlOrPath: f['url'] as String,
+            headers: {'User-Agent': client.userAgent},
+            sizeBytes: int.tryParse('${f['contentLength'] ?? ''}') ?? 0,
+            durationMs: int.tryParse('${f['approxDurationMs'] ?? ''}') ?? 0,
+            itag: itag,
+            client: client.name,
+            videoId: videoId,
+            mimeType: mime,
+          );
+        }
+      }
+      return null;
+    }
+
+    // H.264 only: every phone decodes it in hardware (AV1/VP9 do not).
+    const videoItags = {1080: 137, 720: 136, 480: 135, 360: 134, 240: 133};
+    final wanted = [
+      for (final e in videoItags.entries)
+        if (e.key <= maxHeight) e.value,
+    ];
+    final video = pick(wanted, 'video/mp4');
+    final audio = pick(const [140, 141], 'audio/mp4') ??
+        _extractProgressiveAudio(resp, client, preferOpus: false);
+    if (video == null || audio == null || audio.isOpus) return null;
+    if (video.sizeBytes <= 0 || audio.sizeBytes <= 0) return null;
+    if (!await probeProgressive(video) || !await probeProgressive(audio)) {
+      return null;
+    }
+    return (video: video, audio: audio);
   }
 
   /// Resolves specifically the HLS audio rendition (itag 234, AAC-LC) when a network
@@ -353,6 +478,58 @@ class StreamDao {
     throw lastErr ?? Exception('Error descargando bloque $start-$end');
   }
 
+  /// Reads bytes [start]..[end] of [stream] like [fetchRangeChunk]. When
+  /// googlevideo answers 403 (YouTube limits some visitorData to the first
+  /// ~1 MB of every stream), gets a new visitorData and the same format's URL
+  /// again, and retries. [stream] keeps the URL that last worked, so readers
+  /// running in parallel share one renewal.
+  Future<Uint8List> fetchRenewing(
+    RenewingStream stream,
+    int start,
+    int end,
+  ) async {
+    for (var attempt = 0;; attempt++) {
+      final url = stream.url;
+      try {
+        final res = await fetchRangeChunk(
+          url,
+          start,
+          end,
+          headers: stream.headers,
+        );
+        if (stream.url == url) stream.url = res.usedUrl;
+        return res.bytes;
+      } catch (e) {
+        if (attempt >= 2 || !e.toString().contains('HTTP 403')) rethrow;
+        if (!await stream._renew(this, url)) rethrow;
+      }
+    }
+  }
+
+  /// A fresh URL for format [itag] of [videoId], asked with new visitorData.
+  Future<({String url, Map<String, String> headers})?> _renewedUrl(
+    String videoId,
+    int itag,
+  ) async {
+    await _api.getVisitorData(fresh: true);
+    final (resp, client) = await _playerWithFallback(videoId, const {});
+    final streaming = resp['streamingData'] as Map<String, dynamic>?;
+    for (final key in const ['adaptiveFormats', 'formats']) {
+      final formats = (streaming?[key] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>();
+      for (final f in formats) {
+        if ((f['itag'] as num?)?.toInt() != itag) continue;
+        final url = f['url'] as String?;
+        if (url == null || url.isEmpty) continue;
+        // Dubbed videos list one audio per language: keep the original.
+        final track = f['audioTrack'] as Map<String, dynamic>?;
+        if (track != null && track['audioIsDefault'] != true) continue;
+        return (url: url, headers: {'User-Agent': client.userAgent});
+      }
+    }
+    return null;
+  }
+
   Future<Map<String, dynamic>> _player(
     String videoId,
     String visitorData,
@@ -416,7 +593,11 @@ class StreamDao {
         .where((f) {
           final url = f['url'] as String?;
           final mime = (f['mimeType'] as String? ?? '').toLowerCase();
-          return url != null && url.isNotEmpty && mime.startsWith('audio/');
+          if (url == null || url.isEmpty || !mime.startsWith('audio/')) {
+            return false;
+          }
+          // AVPlayer cannot decode Opus/WebM: iOS only gets AAC (audio/mp4).
+          return !Platform.isIOS || mime.startsWith('audio/mp4');
         })
         .toList();
 
@@ -470,6 +651,7 @@ class StreamDao {
         isOpus: wanted == 251 || wanted == 250,
         itag: wanted,
         client: client.name,
+        videoId: resp['videoDetails']?['videoId'] as String?,
       );
     }
 
@@ -496,6 +678,7 @@ class StreamDao {
       isOpus: mime.contains('opus') || mime.contains('webm'),
       itag: bestItag,
       client: client.name,
+      videoId: resp['videoDetails']?['videoId'] as String?,
     );
   }
 
@@ -533,6 +716,7 @@ class StreamDao {
       isOpus: false,
       itag: 234,
       client: client.name,
+      videoId: resp['videoDetails']?['videoId'] as String?,
     );
   }
 
@@ -608,4 +792,42 @@ class _YtClient {
     required this.userAgent,
     this.extra = const {},
   });
+}
+
+/// A googlevideo stream read in `&range=` chunks whose URL can be replaced
+/// mid-read (see [StreamDao.fetchRenewing]).
+class RenewingStream {
+  RenewingStream(ResolvedAudioDto stream)
+      : videoId = stream.videoId,
+        itag = stream.itag,
+        url = stream.urlOrPath,
+        headers = stream.headers;
+
+  final String? videoId;
+  final int? itag;
+  String url;
+  Map<String, String> headers;
+  Future<bool>? _renewing;
+
+  /// Swaps [url] for a fresh one unless another reader already replaced
+  /// [staleUrl]. False when YouTube gives no new URL.
+  Future<bool> _renew(StreamDao dao, String staleUrl) {
+    if (url != staleUrl) return Future.value(true);
+    final id = videoId;
+    final tag = itag;
+    if (id == null || tag == null) return Future.value(false);
+    return _renewing ??= () async {
+      try {
+        final fresh = await dao._renewedUrl(id, tag);
+        if (fresh == null) return false;
+        url = fresh.url;
+        headers = fresh.headers;
+        return true;
+      } catch (_) {
+        return false;
+      } finally {
+        _renewing = null;
+      }
+    }();
+  }
 }

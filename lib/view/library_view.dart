@@ -7,6 +7,7 @@ import '../controller/play_history_controller.dart';
 import '../controller/player_controller.dart';
 import '../controller/playlist_controller.dart';
 import '../controller/profile_controller.dart';
+import '../controller/video_controller.dart';
 import '../dao/link_song_dao.dart';
 import '../dao/spotify_matcher.dart';
 import '../dao/ytm_dao.dart';
@@ -22,6 +23,8 @@ import 'offline_album_view.dart';
 import 'profile_view.dart';
 import 'settings_view.dart';
 import 'spotify_import_view.dart';
+import 'video_player_view.dart';
+import 'saved_videos_view.dart';
 import 'youtube_import_view.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/download_indicator.dart';
@@ -120,6 +123,7 @@ class _LibraryViewState extends State<LibraryView> {
     final player = widget.player;
     final profiles = widget.profiles;
     final playlistCtrl = PlaylistScope.maybeOf(context);
+    final videos = VideoScope.maybeOf(context);
 
     return CupertinoPageScaffold(
       child: ListenableBuilder(
@@ -217,6 +221,17 @@ class _LibraryViewState extends State<LibraryView> {
                               downloads: downloads,
                             )),
                       ),
+                      if (videos != null && videosSupported)
+                        _CategoryRow(
+                          icon: CupertinoIcons.play_rectangle,
+                          title: 'Videos',
+                          count: videos.saved.length,
+                          onTap: () => _push(context, SavedVideosView(
+                                videos: videos,
+                                player: player,
+                                downloads: downloads,
+                              )),
+                        ),
                       _CategoryRow(
                         icon: CupertinoIcons.folder,
                         title: 'Música local',

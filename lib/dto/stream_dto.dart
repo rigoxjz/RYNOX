@@ -22,6 +22,10 @@ class ResolvedAudioDto {
   /// Set for non-audio streams (the Canvas video), e.g. `video/mp4`.
   final String? mimeType;
 
+  /// YouTube video this stream belongs to, to ask for its URL again when
+  /// googlevideo cuts it with 403 (see `StreamDao.fetchRenewing`).
+  final String? videoId;
+
   const ResolvedAudioDto({
     required this.sourceType,
     required this.urlOrPath,
@@ -33,6 +37,7 @@ class ResolvedAudioDto {
     this.itag,
     this.client,
     this.mimeType,
+    this.videoId,
   });
 
   bool get isLocal => sourceType == AudioSourceType.localFile;
