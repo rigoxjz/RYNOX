@@ -479,6 +479,25 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  /// Rynox Together: carga [track] sin reproducirlo. Un `pauseMark` que nunca
+  /// coincide hace que la carga normal no arranque sola.
+  Future<void> loadPaused(TrackDto track) async {
+    _activeCollection = null;
+    _lastChangeDirection = 0;
+    _radioMode = false;
+    _queue = [track];
+    _unshuffledQueue = null;
+    _currentIndex = 0;
+    await _loadAndPlayCurrent(pauseMark: -1);
+  }
+
+  AudioPlayer get audioPlayer => _player;
+
+  /// `play()` no termina hasta que la canción acaba: no se espera.
+  Future<void> syncPlay() async => unawaited(_audioHandler.play());
+
+  Future<void> syncPause() => _audioHandler.pause();
+
   Future<void> playQueue(
     List<TrackDto> tracks, {
     int startIndex = 0,

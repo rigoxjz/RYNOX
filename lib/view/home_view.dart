@@ -24,6 +24,7 @@ import 'local_playlist_view.dart';
 import 'offline_album_view.dart';
 import 'profile_view.dart';
 import 'settings_view.dart';
+import 'together_view.dart';
 import 'daily_mix_view.dart';
 import 'widgets/artwork_image.dart';
 import 'widgets/home_quick_access.dart';
@@ -614,6 +615,22 @@ class _HomeViewState extends State<HomeView>
       ),
     ),
     const SizedBox(width: 12),
+    CupertinoButton(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(32, 32),
+      onPressed: () => TogetherView.open(
+        context,
+        player: widget.player,
+        ytmDao: widget.ytmDao,
+        userName: widget.profiles.activeProfile.name,
+      ),
+      child: const Icon(
+        CupertinoIcons.person_2,
+        color: AppleMusicTheme.labelPrimaryDark,
+        size: 22,
+      ),
+    ),
+    const SizedBox(width: 6),
     CupertinoButton(
       padding: EdgeInsets.zero,
       minimumSize: const Size(32, 32),
