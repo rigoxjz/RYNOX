@@ -12,7 +12,8 @@ import 'player_controller.dart';
 
 enum TogetherStatus { idle, connecting, connected, reconnecting }
 
-/// Rynox Together: el anfitrión manda; cada teléfono reproduce su propio audio.
+/// Rynox Together: solo suena el teléfono del anfitrión; los demás son control
+/// remoto de su cola.
 /// Vive fuera de la pantalla, así la sala sigue activa al cerrarla.
 class TogetherController extends ChangeNotifier {
   TogetherController._(this.player, this._ytm);
@@ -36,38 +37,25 @@ class TogetherController extends ChangeNotifier {
   List<TogetherMember> members = const [];
   Map<String, dynamic>? roomTrack;
 
-  /// El invitado puso otra canción o pausó: no se le corrige hasta que vuelva.
-  bool detached = false;
-  bool pausedHere = false;
+  /// Cola del anfitrión; la primera es la que suena.
+  List<Map<String, dynamic>> queue = const [];
+  String? notice;
 
   WebSocket? _ws;
   String? _url, _hostKey, _memberId, _name;
-  Timer? _tick, _startTimer;
-  int _session = 0, _load = 0, _rev = 0;
+  Timer? _tick;
+  int _session = 0, _rev = 0, _ticks = 0;
+  bool _playing = false, _waiting = false;
 
-  // Estado de la sala, en hora del servidor.
-  bool _playing = false, _waiting = false, _applying = false, _heard = false;
-  double _positionMs = 0, _atMs = 0, _speed = 1;
-
-  // Reloj: se queda con el ping de ida y vuelta más corto.
-  double _offset = 0, _bestRtt = double.infinity;
-  int _ticks = 0;
-
-  // Lo que sonaba aquí y lo último que envió el anfitrión.
-  String? _localId, _sentId;
+  // Lo último que publicó el anfitrión.
+  String? _sentId, _sentQueue;
   bool _sentPlaying = false;
-  double _sentPos = 0, _sentAt = 0, _lastSeek = 0;
+  double _sentPos = 0, _sentAt = 0;
 
   bool get active => status != TogetherStatus.idle;
   bool get playing => _playing;
   double get _mono => _clock.elapsedMicroseconds / 1000;
-  double get _serverNow => _mono + _offset;
   double get _herePos => player.audioPlayer.position.inMilliseconds.toDouble();
-  double get _expected {
-    if (!_playing) return _positionMs;
-    final elapsed = _serverNow - _atMs;
-    return _positionMs + (elapsed > 0 ? elapsed * _speed : 0);
-  }
 
   Future<void> create(String name) => _enter(name, () async {
         final made = await _dao.createRoom();
@@ -106,7 +94,6 @@ class TogetherController extends ChangeNotifier {
       return;
     }
     _ws = ws;
-    _bestRtt = double.infinity;
     _ticks = 0;
     ws.listen(
       (data) => _onMessage(session, data),
@@ -157,19 +144,15 @@ class TogetherController extends ChangeNotifier {
 
   void _reset() {
     _session++;
-    _load++;
     _tick?.cancel();
-    _startTimer?.cancel();
     unawaited(_ws?.close());
     _ws = null;
-    if (_speed != 1 || code != null) unawaited(player.audioPlayer.setSpeed(1));
-    code = error = _url = _hostKey = _memberId = _localId = _sentId = null;
+    code = error = notice = _url = _hostKey = _memberId = _sentId = _sentQueue = null;
     roomTrack = null;
     members = const [];
-    isHost = detached = pausedHere = _playing = _waiting = _applying = _heard = false;
-    _rev = 0;
-    _positionMs = _atMs = 0;
-    _speed = 1;
+    queue = const [];
+    isHost = _playing = _waiting = false;
+    _rev = _ticks = 0;
   }
 
   void _send(Map<String, dynamic> message) {
@@ -186,47 +169,52 @@ class TogetherController extends ChangeNotifier {
         final room = m['room'] as Map<String, dynamic>;
         _memberId = you['memberId'] as String?;
         isHost = you['host'] == true;
-        _offset = (m['serverNow'] as num).toDouble() - _mono;
         status = TogetherStatus.connected;
         _setMembers(room['members'] as List);
+        _setQueue(room['queue'] as List? ?? const []);
         final state = room['state'] as Map<String, dynamic>;
-        if (!isHost) {
-          _onState(state);
-        } else {
+        _sentId = _sentQueue = null; // el anfitrión vuelve a publicar
+        if (isHost) {
           _rev = (state['rev'] as num).toInt();
-          _sentId = null; // vuelve a publicar lo que suena aquí
-        }
-      case 'pong':
-        final rtt = _mono - (m['t0'] as num);
-        if (rtt < _bestRtt) {
-          _bestRtt = rtt;
-          _offset = (m['ts'] as num).toDouble() + rtt / 2 - _mono;
+        } else {
+          unawaited(player.syncPause()); // el invitado no reproduce
+          _onState(state);
         }
       case 'members':
         _setMembers(m['members'] as List);
+      case 'queue':
+        _setQueue(m['items'] as List);
+      case 'command':
+        if (isHost) unawaited(_run(m));
       case 'load':
         _rev = (m['rev'] as num).toInt();
-        _playing = false;
         _waiting = true;
-        _positionMs = (m['positionMs'] as num).toDouble();
         roomTrack = m['track'] as Map<String, dynamic>;
-        unawaited(_prepare(announce: true));
+        // Nadie tiene que precargar: se avisa listo sin tocar el audio.
+        _send({'t': 'ready', 'rev': _rev});
       case 'start':
         if (m['rev'] != _rev) return;
         _waiting = false;
         _playing = true;
-        _speed = 1;
-        _positionMs = (m['positionMs'] as num).toDouble();
-        _atMs = (m['atServerMs'] as num).toDouble();
-        _scheduleStart();
+        _sentPlaying = true;
+        _sentPos = (m['positionMs'] as num).toDouble();
+        _sentAt = _mono;
       case 'state':
         if (!isHost) _onState(m['state'] as Map<String, dynamic>);
+      case 'error':
+        if (m['code'] == 'host_away') notice = 'El anfitrión no está conectado.';
+        if (m['about'] == 'command' && m['code'] == 'bad_message') {
+          notice = 'Actualiza tu servidor para usar el control remoto.';
+        }
       case 'bye':
         _finish(_text('${m['reason']}'));
         return;
     }
     notifyListeners();
   }
+
+  void _setQueue(List<dynamic> list) =>
+      queue = [for (final t in list) t as Map<String, dynamic>];
 
   void _setMembers(List<dynamic> list) {
     members = [for (final j in list) TogetherMember.fromJson(j as Map<String, dynamic>)];
@@ -237,64 +225,59 @@ class TogetherController extends ChangeNotifier {
   }
 
   void _onState(Map<String, dynamic> s) {
-    final track = s['track'] as Map<String, dynamic>?;
-    if (track == null) return;
-    final rev = (s['rev'] as num).toInt();
-    final newSong = rev != _rev || roomTrack == null;
-    _rev = rev;
-    roomTrack = track;
+    _rev = (s['rev'] as num).toInt();
+    roomTrack = s['track'] as Map<String, dynamic>?;
     _playing = s['playing'] == true;
-    _waiting = s['waiting'] == true;
-    _positionMs = (s['positionMs'] as num).toDouble();
-    _atMs = (s['at'] as num).toDouble();
-    _speed = (s['speed'] as num?)?.toDouble() ?? 1;
-    if (newSong) {
-      unawaited(_prepare(announce: _waiting));
-    } else if (!_applying && !detached) {
-      _heard = false;
-      pausedHere = false;
-      unawaited(_align());
-    }
+    if (s['waiting'] == true) _send({'t': 'ready', 'rev': _rev});
   }
 
-  /// Deja la canción cargada y en pausa; con [announce] avisa `ready`.
-  Future<void> _prepare({required bool announce}) async {
-    final load = ++_load;
-    final rev = _rev;
-    _applying = true;
-    detached = pausedHere = _heard = false;
-    _startTimer?.cancel();
-    try {
-      if (!isHost) {
-        final track = await _resolve(roomTrack!);
-        if (load != _load) return;
-        if (track != null) {
-          _localId = track.id;
-          if (player.currentTrack?.id != track.id) await player.loadPaused(track);
+  /// Invitado: pide un cambio; lo ejecuta el teléfono del anfitrión.
+  void command(String action, {TrackDto? track, int? index}) {
+    notice = null;
+    _send({
+      't': 'command',
+      'action': action,
+      if (track != null) 'track': trackToWire(track),
+      if (index != null) 'index': index,
+      if (index != null && index < queue.length) 'yt': queue[index]['yt'],
+    });
+    notifyListeners();
+  }
+
+  Future<List<TrackDto>> search(String query) => _ytm.searchTracks(query);
+
+  Future<void> _run(Map<String, dynamic> m) async {
+    final wire = m['track'] as Map<String, dynamic>?;
+    switch (m['action']) {
+      case 'toggle':
+        await player.togglePlayPause();
+      case 'next':
+        await player.skipNext();
+      case 'prev':
+        await player.skipPrevious();
+      case 'add' || 'playNow':
+        final track = await _resolve(wire!);
+        if (track == null) return;
+        if (m['action'] == 'playNow' || player.currentTrack == null) {
+          await player.playTrack(track);
         } else {
-          error = 'No se encontró esta canción en tu teléfono.';
-          detached = true;
+          player.addToQueue(track);
         }
-      }
-      for (var i = 0; i < 50 && player.loadingTrack; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-      // Deja que arranque el fundido normal antes de pausar.
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      if (load != _load) return;
-      if (_waiting) {
-        await player.syncPause();
-        await player.seek(Duration(milliseconds: _positionMs.round()));
-        if (announce) _send({'t': 'ready', 'rev': rev});
-      }
-    } catch (e) {
-      debugPrint('Together: $e');
-    } finally {
-      if (load == _load) {
-        _applying = false;
-        if (!_waiting && !detached) unawaited(_align());
-        notifyListeners();
-      }
+      case 'remove' || 'jump':
+        // El índice es relativo a la canción actual; `yt` evita equivocarse
+        // si la cola cambió mientras tanto.
+        final list = player.queue;
+        final yt = m['yt'] as String?;
+        var i = player.currentIndex + ((m['index'] as num?)?.toInt() ?? -1);
+        if (yt != null && (i >= list.length || i < 0 || list[i].id != yt)) {
+          i = list.indexWhere((t) => t.id == yt, player.currentIndex + 1);
+        }
+        if (i <= player.currentIndex || i >= list.length) return;
+        if (m['action'] == 'remove') {
+          player.removeFromQueue(i);
+        } else {
+          await player.playQueue(list.toList(), startIndex: i);
+        }
     }
   }
 
@@ -305,59 +288,32 @@ class TogetherController extends ChangeNotifier {
     return found.isEmpty ? null : found.first;
   }
 
-  void _scheduleStart() {
-    _startTimer?.cancel();
-    _sentPlaying = true;
-    _sentPos = _positionMs;
-    _sentAt = _atMs - _offset;
-    final wait = _atMs - _serverNow;
-    _startTimer = Timer(Duration(milliseconds: wait > 0 ? wait.round() : 0), () {
-      // Si todavía está cargando, _prepare o _onTick lo alcanzan después.
-      if (!_applying && !detached) unawaited(player.syncPlay());
-    });
-  }
-
-  Future<void> _align() async {
-    if (_waiting || (_playing && _serverNow < _atMs)) {
-      if (!_waiting) _scheduleStart();
-      return;
-    }
-    if (!_playing) await player.syncPause();
-    await player.seek(Duration(milliseconds: _expected.round()));
-    if (_playing) await player.syncPlay();
-  }
-
-  /// Vuelve a la canción y posición de la sala.
-  Future<void> resync() async {
-    error = null;
-    await _prepare(announce: false);
-    notifyListeners();
-  }
-
   void _onTick() {
-    // Cinco pings seguidos y después uno cada 10 s.
-    if (_ticks < 5 || _ticks % 20 == 0) _send({'t': 'ping', 't0': _mono});
-    _ticks++;
-    if (status != TogetherStatus.connected) return;
-    isHost ? _publish() : _follow();
+    if (_ticks++ % 20 == 0) _send({'t': 'ping', 't0': _mono});
+    if (status == TogetherStatus.connected && isHost) _publish();
   }
 
   void _publish() {
     final track = player.currentTrack;
     if (track == null) return;
+    final start = player.currentIndex < 0 ? 0 : player.currentIndex;
+    final upcoming = player.queue.skip(start).take(30).toList();
+    final signature = upcoming.map((t) => t.id).join(',');
+    if (signature != _sentQueue) {
+      _sentQueue = signature;
+      _setQueue([for (final t in upcoming) trackToWire(t)]);
+      _send({'t': 'queue', 'items': queue});
+      notifyListeners();
+    }
     final here = player.audioPlayer.playing;
     if (track.id != _sentId) {
       _sentId = track.id;
       _waiting = true;
       roomTrack = trackToWire(track);
-      _send({
-        't': 'play',
-        'track': roomTrack,
-        'positionMs': player.loadingTrack ? 0 : _herePos.round(),
-      });
+      _send({'t': 'play', 'track': roomTrack, 'positionMs': 0});
       return;
     }
-    if (_waiting || _applying || player.loadingTrack || _serverNow < _atMs) return;
+    if (_waiting || player.loadingTrack) return;
     final expected = _sentPos + (_sentPlaying ? _mono - _sentAt : 0);
     if (here == _sentPlaying &&
         (_herePos - expected).abs() < 1200 &&
@@ -375,47 +331,6 @@ class TogetherController extends ChangeNotifier {
       'speed': 1,
     });
     notifyListeners();
-  }
-
-  void _follow() {
-    if (_applying || _waiting || roomTrack == null || player.loadingTrack) return;
-    if (player.currentTrack?.id != _localId) {
-      if (!detached) {
-        detached = true;
-        unawaited(player.audioPlayer.setSpeed(1));
-        notifyListeners();
-      }
-      return;
-    }
-    if (detached || !_playing || _serverNow < _atMs) return;
-    final here = player.audioPlayer.playing;
-    if (!here) {
-      if (!_heard) {
-        unawaited(player.syncPlay());
-      } else if (!pausedHere) {
-        pausedHere = true; // pausa local (botón, llamada): se respeta
-        notifyListeners();
-      }
-      return;
-    }
-    _heard = true;
-    if (pausedHere) {
-      pausedHere = false;
-      notifyListeners();
-    }
-    if (player.isBuffering) return;
-    final drift = _expected - _herePos;
-    if (drift.abs() > 750) {
-      if (_mono - _lastSeek < 2500) return;
-      _lastSeek = _mono;
-      unawaited(player.seek(Duration(milliseconds: _expected.round() + 150)));
-    } else {
-      final nudge = drift.abs() < 40 ? 0.0 : (drift > 0 ? 0.015 : -0.015);
-      final speed = _speed + nudge;
-      if (player.audioPlayer.speed != speed) {
-        unawaited(player.audioPlayer.setSpeed(speed));
-      }
-    }
   }
 
   String _text(String reason) => switch (reason) {

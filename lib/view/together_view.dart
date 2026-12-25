@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app/apple_music_theme.dart';
 import '../controller/player_controller.dart';
 import '../controller/together_controller.dart';
+import '../dto/track_dto.dart';
 import '../dao/ytm_dao.dart';
 
 class TogetherView extends StatefulWidget {
@@ -90,6 +91,63 @@ class _TogetherViewState extends State<TogetherView> {
     );
   }
 
+  Widget _control(IconData icon, VoidCallback onTap) => CupertinoButton(
+        onPressed: onTap,
+        child: Icon(icon, color: AppleMusicTheme.accent, size: 28),
+      );
+
+  void _openSearch() {
+    var results = <TrackDto>[];
+    var message = 'Escribe y pulsa buscar';
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, update) => Container(
+          height: MediaQuery.sizeOf(sheet).height * 0.8,
+          padding: const EdgeInsets.all(16),
+          color: AppleMusicTheme.surfaceDark,
+          child: Column(children: [
+            CupertinoSearchTextField(
+              autofocus: true,
+              style: const TextStyle(color: AppleMusicTheme.labelPrimaryDark),
+              onSubmitted: (q) async {
+                update(() => message = 'Buscando…');
+                try {
+                  results = await _t.search(q);
+                  message = results.isEmpty ? 'Sin resultados' : 'Toca + para agregar';
+                } catch (_) {
+                  message = 'No se pudo buscar';
+                }
+                if (sheet.mounted) update(() {});
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(message, style: _soft),
+            Expanded(
+              child: ListView(children: [
+                for (final track in results)
+                  Row(children: [
+                    Expanded(
+                      child: Text('${track.title}\n${track.artists.map((a) => a.name).join(', ')}',
+                          maxLines: 2, overflow: TextOverflow.ellipsis, style: _soft),
+                    ),
+                    _control(CupertinoIcons.play_circle, () {
+                      _t.command('playNow', track: track);
+                      Navigator.of(sheet).pop();
+                    }),
+                    _control(CupertinoIcons.plus_circle, () {
+                      _t.command('add', track: track);
+                      update(() => message = 'Agregada: ${track.title}');
+                    }),
+                  ]),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   List<Widget> _lobby() {
     final busy = _t.status == TogetherStatus.connecting;
     return [
@@ -98,7 +156,7 @@ class _TogetherViewState extends State<TogetherView> {
       const Text('Escuchen juntos', textAlign: TextAlign.center,
           style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppleMusicTheme.labelPrimaryDark)),
       const SizedBox(height: 6),
-      const Text('La misma canción, al mismo tiempo, cada quien en su teléfono.',
+      const Text('Suena en el teléfono del anfitrión. Todos eligen la música.',
           textAlign: TextAlign.center, style: _soft),
       const SizedBox(height: 24),
       if (_t.error != null)
@@ -186,10 +244,36 @@ class _TogetherViewState extends State<TogetherView> {
               color: AppleMusicTheme.accent),
       ])),
       if (_t.error != null) _card(Text(_t.error!, style: _soft)),
-      if (!_t.isHost && (_t.detached || _t.pausedHere)) ...[
-        _button('Volver a sincronizar', _t.resync),
+      if (_t.notice != null) _card(Text(_t.notice!, style: _soft)),
+      if (!_t.isHost) ...[
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          _control(CupertinoIcons.backward_fill, () => _t.command('prev')),
+          _control(_t.playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+              () => _t.command('toggle')),
+          _control(CupertinoIcons.forward_fill, () => _t.command('next')),
+        ]),
+        const SizedBox(height: 14),
+        _button('Agregar música', connected ? _openSearch : null),
         const SizedBox(height: 14),
       ],
+      if (_t.queue.length > 1)
+        _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('A continuación', style: _title),
+          for (var i = 1; i < _t.queue.length; i++)
+            Row(children: [
+              Expanded(
+                child: CupertinoButton(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  alignment: Alignment.centerLeft,
+                  onPressed: _t.isHost ? null : () => _t.command('jump', index: i),
+                  child: Text('${_t.queue[i]['title']}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: _soft),
+                ),
+              ),
+              if (!_t.isHost)
+                _control(CupertinoIcons.minus_circle, () => _t.command('remove', index: i)),
+            ]),
+        ])),
       _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('En la sala (${_t.members.length}/6)', style: _title),
         for (final m in _t.members)
