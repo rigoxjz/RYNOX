@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong>La elegancia de Apple Music en Android. Sin anuncios. Sin cuentas. Sin límites.</strong><br/>
-  Reproducción en segundo plano, letras sincronizadas palabra por palabra a 60 fps y descargas offline con perfiles independientes.
+  Música y videos, letras sincronizadas palabra por palabra, descargas offline y salas para elegir música en grupo con <strong>Rynox Together</strong>.
 </p>
 
 <p align="center">
@@ -86,7 +86,9 @@
 
 | | Lo que obtienes desde el primer minuto |
 | :--- | :--- |
-| **Cero cuentas, cero anuncios** | Abre la app, busca cualquier artista o canción y dale play al instante. Sin registros ni suscripciones. |
+| **Sin anuncios y sin cuenta obligatoria** | Busca y reproduce al instante. La cuenta es opcional y sirve para respaldar tus datos. |
+| **Rynox Together** | Tus amigos controlan la música que suena en tu teléfono, con un código de 6 dígitos. |
+| **Videos** | Pestaña propia, reproductor flotante y videos guardados. |
 | **Estética Apple Music nativa** | Interfaz en modo oscuro puro, mini-reproductor translúcido, paleta de color dinámica extraída de cada portada y gesto de deslizar hacia abajo para minimizar. |
 | **Letras que se sienten vivas** | Animación fluida a 60 fps con desenfoque progresivo en líneas inactivas, seguimiento sílaba/palabra, pausa instrumental animada, ajuste de sincronía (`-0.1s` / `+0.1s`) y traducción integrada. |
 | **Audio de alta calidad + recuperación inteligente** | Prioriza streams `AAC 256k` / `Opus HQ` / `HLS HQ` y, si tu red se corta o pausa, reintenta automáticamente reanudando en el segundo exacto donde te quedaste. |
@@ -105,18 +107,85 @@
 
 ---
 
-## Cómo Funciona
+## Funciones
 
-1. **Exploración y Búsqueda sin filtros**: Consulta el catálogo musical (Inicio, álbumes, artistas, playlists, búsqueda paginada e historial) sin cuentas adicionales.
-2. **Resolución y Reproducción de Audio**: Al elegir una pista, Rynox comprueba primero si está descargada en tu perfil activo; si no, resuelve el stream de mayor calidad disponible y lo reproduce mediante un servicio nativo en segundo plano (`audio_service` + `just_audio`).
-3. **Controles del Sistema**: Publica metadatos completos (`MediaItem`: título, artista, álbum, duración y carátula HD) y el estado de reproducción (`PlaybackState`) a Android para pantalla de bloqueo, notificaciones y dispositivos Bluetooth.
-4. **Letras Sincronizadas**: Consulta en paralelo múltiples fuentes (sílaba, palabra y línea), aplica compensación perceptual y sincroniza la animación con el reloj del reproductor.
+- **Explorar:** Inicio con accesos rápidos, mixes diarios, artistas, álbumes, playlists y búsqueda con sugerencias.
+- **Escuchar:** segundo plano, pantalla de bloqueo, cola, ecualizador, temporizador de apagado, letras y widget.
+- **Biblioteca:** favoritos, playlists, descargas, música local y perfiles independientes.
+- **Importar:** playlists públicas de Spotify, Apple Music y YouTube.
+- **Videos:** búsqueda, reproducción y guardado.
+
+---
+
+## Rynox Together
+
+**La música suena solo en el teléfono del anfitrión.** Los demás funcionan como control remoto.
+
+1. El anfitrión toca el icono de dos personas en Inicio y elige **Crear sala**.
+2. Comparte el código de 6 dígitos.
+3. Los invitados lo escriben y tocan **Unirme** (máximo 6 personas en total).
+
+| Acción | Anfitrión | Invitados |
+| :--- | :---: | :---: |
+| Agregar o reproducir una canción | ✅ | ✅ |
+| Quitar o saltar a una canción de la cola | ✅ | ✅ |
+| Play, pausa, siguiente y anterior | ✅ | ✅ |
+| Cerrar la sala | ✅ | ❌ |
+
+Cualquiera con el código puede controlar la música, así que compártelo solo con quien quieras. El anfitrión debe seguir conectado.
+
+### El servidor
+
+Las salas las coordina [rinox-server](https://github.com/r1gox/rinox-server) (Cloudflare Workers, D1 y Durable Objects). **No transmite audio**: solo pasa participantes, datos de canciones, la cola y las órdenes. El control remoto requiere una versión del servidor con los mensajes `command` y `queue`.
+
+Para usar tu propio servidor, cambia `baseUrl` en `lib/dao/together_dao.dart`.
+
+---
+
+## Cómo funciona
+
+1. **Catálogo:** la app consulta el catálogo musical sin necesidad de cuenta.
+2. **Reproducción:** si la canción está descargada usa el archivo; si no, resuelve el stream en el propio teléfono (`just_audio`).
+3. **Controles del sistema:** `audio_service` publica la canción y el estado en notificaciones, pantalla de bloqueo y Bluetooth.
+4. **Letras:** se consultan varias fuentes y se sincronizan con el reproductor.
+
+### Estructura del código
+
+| Carpeta | Contenido |
+| :--- | :--- |
+| `lib/view` | Pantallas y componentes |
+| `lib/controller` | Estado y lógica de la app |
+| `lib/dao` | Acceso a servicios y archivos |
+| `lib/dto` | Modelos de datos |
+| `android` | Código nativo y recursos |
+| `supabase` | Esquema de la cuenta en la nube |
+
+Más detalle en [`docs/ARQUITECTURA_APP.md`](docs/ARQUITECTURA_APP.md).
+
+---
+
+## Compilar
+
+Necesitas Flutter con Dart 3.14 o superior y el SDK de Android.
+
+```bash
+git clone https://github.com/rigoxjz/RYNOX.git
+cd RYNOX
+flutter pub get
+flutter build apk --release
+```
+
+El APK queda en `build/app/outputs/flutter-apk/app-release.apk`.
+
+### Problemas en Huawei
+
+Si no aparecen los controles o la música se corta: en **Ajustes > Batería > Inicio de aplicaciones > Rynox** desactiva la gestión automática y permite la ejecución en segundo plano. Revisa también que las notificaciones se muestren en la pantalla bloqueada.
 
 ---
 
 ## Privacidad
 
-Rynox no envía telemetría, estadísticas de uso ni reportes de errores. Con sesión iniciada, tus datos se respaldan en tu cuenta de Supabase; sin sesión, todo queda en el teléfono. Las únicas conexiones propias son las actualizaciones (GitHub Releases de `rigoxjz/RYNOX`) y las letras de la comunidad.
+Rynox no envía telemetría, estadísticas de uso ni reportes de errores. Con sesión iniciada, tus datos se respaldan en tu cuenta de Supabase; sin sesión, todo queda en el teléfono. Las únicas conexiones propias son las actualizaciones (GitHub Releases de `rigoxjz/RYNOX`), las letras de la comunidad y, si usas Rynox Together, el servidor de salas (recibe tu nombre de perfil y los datos de las canciones). El catálogo, el audio y las importaciones se conectan a sus servicios de origen.
 
 ## Créditos y Reconocimientos
 
