@@ -33,6 +33,7 @@ import 'widgets/playlist_artwork.dart';
 import 'widgets/profile_switcher_sheet.dart';
 import 'widgets/track_context_menu.dart';
 import 'widgets/track_tile.dart';
+import 'widgets/ry_icon.dart';
 
 /// What the Library shows, worked out once per build from downloads and
 /// playlists of the active profile.
@@ -158,8 +159,9 @@ class _LibraryViewState extends State<LibraryView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (playlistCtrl != null)
-                      _NavIconButton(
-                        icon: CupertinoIcons.plus,
+                      RyCircleButton(
+                        icon: 'plus',
+                        label: 'Agregar',
                         onPressed: () => showLibraryAddSheet(
                           context,
                           playlists: playlistCtrl,
@@ -168,8 +170,9 @@ class _LibraryViewState extends State<LibraryView> {
                           downloads: downloads,
                         ),
                       ),
-                    _NavIconButton(
-                      icon: CupertinoIcons.gear_alt,
+                    RyCircleButton(
+                      icon: 'gear-six',
+                      label: 'Ajustes',
                       onPressed: () => SettingsView.open(
                         context,
                         profiles: profiles,
@@ -195,32 +198,31 @@ class _LibraryViewState extends State<LibraryView> {
                   ],
                 ),
               ),
-              if (data.favorites != null && playlistCtrl != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                    child: _FavoritesBanner(
-                      playlist: data.favorites!,
-                      player: player,
-                      onTap: () => _push(context, LocalPlaylistView(
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final tiles = <Widget>[
+                      if (data.favorites != null && playlistCtrl != null)
+                        _LibraryTile(
+                        icon: 'star-duotone',
+                        color: const Color(0xFFFFD60A),
+                        title: 'Favoritos',
+                        subtitle: 'Tus canciones',
+                        onTap: () => _push(context, LocalPlaylistView(
                             playlistId: data.favorites!.id,
                             playlists: playlistCtrl,
                             player: player,
                             downloads: downloads,
                             ytmDao: widget.ytmDao,
                           )),
-                    ),
-                  ),
-                ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 0, 0),
-                  child: Column(
-                    children: [
-                      _CategoryRow(
-                        icon: CupertinoIcons.music_note_list,
+                      ),
+                      _LibraryTile(
+                        icon: 'playlist-duotone',
+                        color: const Color(0xFFFA243C),
                         title: 'Playlists',
-                        count: data.playlists.length,
+                        subtitle: '${data.playlists.length}',
                         onTap: playlistCtrl == null
                             ? null
                             : () => _push(context, _PlaylistsPage(
@@ -230,46 +232,59 @@ class _LibraryViewState extends State<LibraryView> {
                                   downloads: downloads,
                                 )),
                       ),
-                      _CategoryRow(
-                        icon: CupertinoIcons.music_albums,
+                      _LibraryTile(
+                        icon: 'vinyl-record-duotone',
+                        color: const Color(0xFFBF5AF2),
                         title: 'Álbumes',
-                        count: data.albums.length,
+                        subtitle: '${data.albums.length}',
                         onTap: () => _push(context, _AlbumsPage(
                               playlists: playlistCtrl,
                               player: player,
                               downloads: downloads,
                             )),
                       ),
-                      _CategoryRow(
-                        icon: CupertinoIcons.music_note,
+                      _LibraryTile(
+                        icon: 'music-notes-duotone',
+                        color: const Color(0xFF30D158),
                         title: 'Canciones',
-                        count: data.entries.length,
+                        subtitle: '${data.entries.length} descargadas',
                         onTap: () => _push(context, _SongsPage(
                               player: player,
                               downloads: downloads,
                             )),
                       ),
                       if (videos != null && videosSupported)
-                        _CategoryRow(
-                          icon: CupertinoIcons.play_rectangle,
-                          title: 'Videos',
-                          count: videos.saved.length,
-                          onTap: () => _push(context, SavedVideosView(
+                        _LibraryTile(
+                        icon: 'video-duotone',
+                        color: const Color(0xFF64D2FF),
+                        title: 'Videos',
+                        subtitle: '${videos.saved.length} guardados',
+                        onTap: () => _push(context, SavedVideosView(
                                 videos: videos,
                                 player: player,
                                 downloads: downloads,
                               )),
-                        ),
-                      _CategoryRow(
-                        icon: CupertinoIcons.folder,
+                      ),
+                      _LibraryTile(
+                        icon: 'device-mobile-duotone',
+                        color: const Color(0xFFFF9F0A),
                         title: 'Música local',
-                        showDivider: false,
+                        subtitle: 'En tu teléfono',
                         onTap: () => _push(context, LocalMusicView(
                               player: player,
                               downloads: downloads,
                             )),
                       ),
-                    ],
+                      ];
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final t in tiles)
+                            SizedBox(width: (box.maxWidth - 10) / 2, child: t),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -1100,74 +1115,6 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// One line of the category list, like Apple Music's Library.
-class _CategoryRow extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final int? count;
-  final VoidCallback? onTap;
-  final bool showDivider;
-
-  const _CategoryRow({
-    required this.icon,
-    required this.title,
-    this.count,
-    required this.onTap,
-    this.showDivider = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        children: [
-          SizedBox(
-            height: 52,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 30,
-                  child: Icon(icon, size: 24, color: AppleMusicTheme.accent),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: AppleMusicTheme.labelPrimary(context),
-                      fontSize: 20,
-                    ),
-                  ),
-                ),
-                if (count != null && count! > 0)
-                  Text(
-                    '$count',
-                    style: TextStyle(
-                      color: AppleMusicTheme.labelSecondary(context),
-                      fontSize: 16,
-                    ),
-                  ),
-                const SizedBox(width: 8),
-                Icon(CupertinoIcons.chevron_right,
-                    size: 15, color: AppleMusicTheme.labelTertiary(context)),
-                const SizedBox(width: 16),
-              ],
-            ),
-          ),
-          if (showDivider)
-            Container(
-              margin: const EdgeInsets.only(left: 44),
-              height: 0.5,
-              color: AppleMusicTheme.separator(context),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Square artwork with a title and subtitle under it. Shrinks a little while
 /// pressed so the long press (actions sheet) feels physical.
 class _Card extends StatefulWidget {
@@ -1321,99 +1268,6 @@ class _AlbumCard extends StatelessWidget {
   }
 }
 
-/// Pinned "Favoritos" row at the top of the Library (like Spotify's
-/// "Tus me gusta"): gradient cover, count and a play button.
-class _FavoritesBanner extends StatelessWidget {
-  final LocalPlaylistDto playlist;
-  final PlayerController player;
-  final VoidCallback onTap;
-
-  const _FavoritesBanner({
-    required this.playlist,
-    required this.player,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final count = playlist.tracks.length;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              FavoritesCover.gradient.first.withValues(alpha: 0.55),
-              AppleMusicTheme.surface(context),
-            ],
-          ),
-        ),
-        child: Row(
-          children: [
-            const FavoritesCover(size: 58, borderRadius: 9),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Favoritos',
-                    style: TextStyle(
-                      color: AppleMusicTheme.labelPrimary(context),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    count == 0
-                        ? 'Toca ★ en una canción para guardarla aquí'
-                        : '$count ${count == 1 ? 'canción' : 'canciones'} · se guardan sin conexión',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppleMusicTheme.labelSecondary(context),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (count > 0)
-              CupertinoButton(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(44, 44),
-                onPressed: () => player.playQueue(playlist.tracks),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppleMusicTheme.accent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    CupertinoIcons.play_fill,
-                    color: CupertinoColors.white,
-                    size: 18,
-                  ),
-                ),
-              )
-            else
-              Icon(CupertinoIcons.chevron_right,
-                  size: 15, color: AppleMusicTheme.labelTertiary(context)),
-            const SizedBox(width: 4),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _PillButton extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1514,6 +1368,65 @@ class _EmptyMessage extends StatelessWidget {
               body,
               textAlign: TextAlign.center,
               style: TextStyle(color: AppleMusicTheme.labelSecondary(context), fontSize: 14),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Library section as a card with a colored icon.
+class _LibraryTile extends StatelessWidget {
+  final String icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  const _LibraryTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RyIcon(icon, size: 30, color: color),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppleMusicTheme.labelPrimary(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppleMusicTheme.labelSecondary(context),
+                fontSize: 13,
+              ),
             ),
           ],
         ),

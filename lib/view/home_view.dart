@@ -33,6 +33,7 @@ import 'widgets/library_item_actions.dart';
 import 'widgets/playlist_artwork.dart';
 import 'widgets/profile_switcher_sheet.dart';
 import 'widgets/track_context_menu.dart';
+import 'widgets/ry_icon.dart';
 
 /// "Olimpo" Home: a personal greeting in editorial serif type, a swipeable
 /// stage (what's playing on a spinning record, a mix made for you, big
@@ -615,25 +616,20 @@ class _HomeViewState extends State<HomeView>
       ),
     ),
     const SizedBox(width: 12),
-    CupertinoButton(
-      padding: EdgeInsets.zero,
-      minimumSize: const Size(32, 32),
+    RyCircleButton(
+      icon: 'users-three',
+      label: 'Together',
       onPressed: () => TogetherView.open(
         context,
         player: widget.player,
         ytmDao: widget.ytmDao,
         userName: widget.profiles.activeProfile.name,
       ),
-      child: const Icon(
-        CupertinoIcons.person_2,
-        color: AppleMusicTheme.labelPrimaryDark,
-        size: 22,
-      ),
     ),
     const SizedBox(width: 6),
-    CupertinoButton(
-      padding: EdgeInsets.zero,
-      minimumSize: const Size(32, 32),
+    RyCircleButton(
+      icon: 'gear-six',
+      label: 'Ajustes',
       onPressed: () => SettingsView.open(
         context,
         profiles: widget.profiles,
@@ -643,27 +639,17 @@ class _HomeViewState extends State<HomeView>
         ytmDao: widget.ytmDao,
         history: widget.history,
       ),
-      child: const Icon(
-        CupertinoIcons.gear_alt,
-        color: AppleMusicTheme.labelPrimaryDark,
-        size: 22,
-      ),
     ),
     const SizedBox(width: 6),
-    CupertinoButton(
-      padding: EdgeInsets.zero,
-      minimumSize: const Size(32, 32),
+    RyCircleButton(
+      icon: 'info',
+      label: 'Acerca de',
       onPressed: () => AboutView.open(
         context,
         player: widget.player,
         history: widget.history,
         downloads: widget.downloads,
         userName: widget.profiles.activeProfile.name,
-      ),
-      child: const Icon(
-        CupertinoIcons.info_circle,
-        color: AppleMusicTheme.labelPrimaryDark,
-        size: 22,
       ),
     ),
   ];

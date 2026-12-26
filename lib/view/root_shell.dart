@@ -48,6 +48,7 @@ import 'widgets/recover_songs_prompt.dart';
 import 'widgets/storage_access_sheet.dart';
 import 'widgets/update_progress_pill.dart';
 import 'widgets/user_onboarding_dialog.dart';
+import 'widgets/ry_icon.dart';
 
 /// Root Apple Music shell: CupertinoTabScaffold (Inicio, Biblioteca, Buscar)
 /// with floating frosted-glass MiniPlayer docked right above the tab bar.
@@ -369,6 +370,28 @@ class _RootShellState extends State<RootShell> {
     };
   }
 
+  BottomNavigationBarItem _tabItem(String label) {
+    final icon = switch (label) {
+      'Inicio' => 'house',
+      'Para ti' => 'sparkle',
+      'Videos' => 'play-circle',
+      'Biblioteca' => 'books',
+      _ => 'magnifying-glass',
+    };
+    return BottomNavigationBarItem(
+      icon: RyIcon(icon, size: 24),
+      activeIcon: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppleMusicTheme.accent.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: RyIcon('$icon-fill', size: 24),
+      ),
+      label: label,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (PlatformUi.useDesktopLayout(context)) {
@@ -412,7 +435,7 @@ class _RootShellState extends State<RootShell> {
             outline: AppleMusicTheme.separator(context),
             items: [
               for (final s in _sections)
-                BottomNavigationBarItem(icon: Icon(s.icon), label: s.label),
+                _tabItem(s.label),
             ],
           ),
           tabBuilder: (context, index) {
