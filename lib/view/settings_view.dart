@@ -719,6 +719,18 @@ class _PlaybackSettingsCard extends StatelessWidget {
                 },
               ),
               CupertinoListTile(
+                leading: const Icon(CupertinoIcons.speaker_2,
+                    color: AppleMusicTheme.accent),
+                title: Text('Volumen parejo',
+                    style: TextStyle(color: primary)),
+                subtitle: const Text('Baja las canciones más fuertes'),
+                trailing: CupertinoSwitch(
+                  value: st.normalizeVolume,
+                  activeTrackColor: AppleMusicTheme.accent,
+                  onChanged: player.setNormalizeVolume,
+                ),
+              ),
+              CupertinoListTile(
                 leading: const Icon(CupertinoIcons.cloud_bolt,
                     color: AppleMusicTheme.accent),
                 title: Text('Sin internet, saltar a descargas',

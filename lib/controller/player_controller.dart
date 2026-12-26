@@ -339,6 +339,20 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Volume for the current song. `loudnessDb` is how far it is above the
+  /// reference level; only loud songs are lowered (the player can't go past 1).
+  double get _songVolume {
+    final db = _currentStream?.loudnessDb;
+    if (!_settings.normalizeVolume || db == null || db <= 0) return 1;
+    return pow(10, -db / 20).toDouble();
+  }
+
+  void setNormalizeVolume(bool value) {
+    _saveSettings(_settings.copyWith(normalizeVolume: value));
+    ++_volumeRampId;
+    unawaited(_player.setVolume(_songVolume).catchError((_) {}));
+  }
+
   /// Smoothly changes the player volume (not the device volume).
   Future<void> _rampVolume(double to, Duration over) async {
     final id = ++_volumeRampId;
@@ -369,14 +383,14 @@ class PlayerController extends ChangeNotifier {
     if (gen != _playGeneration || _player.volume > 0.05) return;
     await _audioHandler.pause();
     ++_volumeRampId;
-    await _player.setVolume(1);
+    await _player.setVolume(_songVolume);
   }
 
   /// Stops a sleep-timer fade-out in progress and restores the volume.
   Future<void> cancelFadeOut() async {
     ++_volumeRampId;
     try {
-      await _player.setVolume(1);
+      await _player.setVolume(_songVolume);
     } catch (_) {}
   }
 
@@ -720,7 +734,7 @@ class PlayerController extends ChangeNotifier {
     if (gen != _playGeneration || !_isPlaying || seekedBack) {
       if (gen == _playGeneration) {
         ++_volumeRampId;
-        unawaited(_player.setVolume(1).catchError((_) {}));
+        unawaited(_player.setVolume(_songVolume).catchError((_) {}));
         _crossfadeGen = -1;
       }
       return;
@@ -1229,7 +1243,7 @@ class PlayerController extends ChangeNotifier {
         if (!fadedIn) {
           // Never leave the player muted after a failed load.
           ++_volumeRampId;
-          unawaited(_player.setVolume(1).catchError((_) {}));
+          unawaited(_player.setVolume(_songVolume).catchError((_) {}));
           _audioHandler.endTransition();
         }
         if (_loadingTrack) {
@@ -1246,7 +1260,7 @@ class PlayerController extends ChangeNotifier {
       _audioHandler.endTransition();
       ++_volumeRampId;
       try {
-        await _player.setVolume(1);
+        await _player.setVolume(_songVolume);
       } catch (_) {}
       return;
     }
@@ -1258,7 +1272,7 @@ class PlayerController extends ChangeNotifier {
     if (gen != _playGeneration) return;
     final fadeIn = _nextFadeIn ?? const Duration(milliseconds: 520);
     _nextFadeIn = null;
-    await _rampVolume(1, fadeIn);
+    await _rampVolume(_songVolume, fadeIn);
   }
 
   static bool _isNetworkError(Object e) {

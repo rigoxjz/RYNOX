@@ -39,6 +39,9 @@ class PlaybackSettings {
   /// stopping on an error.
   final bool offlineSkip;
   final bool autoplayRadio;
+
+  /// Lower loud songs so every song sounds at a similar level.
+  final bool normalizeVolume;
   final CanvasMode canvas;
 
   /// Now Playing shows the cover as a spinning vinyl record.
@@ -53,6 +56,7 @@ class PlaybackSettings {
     this.mobileQuality = StreamQuality.high,
     this.offlineSkip = true,
     this.autoplayRadio = true,
+    this.normalizeVolume = true,
     this.canvas = CanvasMode.wifi,
     this.vinyl = false,
     this.coverStyle = CoverStyle.cover,
@@ -64,6 +68,7 @@ class PlaybackSettings {
     StreamQuality? mobileQuality,
     bool? offlineSkip,
     bool? autoplayRadio,
+    bool? normalizeVolume,
     CanvasMode? canvas,
     bool? vinyl,
     CoverStyle? coverStyle,
@@ -74,6 +79,7 @@ class PlaybackSettings {
         mobileQuality: mobileQuality ?? this.mobileQuality,
         offlineSkip: offlineSkip ?? this.offlineSkip,
         autoplayRadio: autoplayRadio ?? this.autoplayRadio,
+        normalizeVolume: normalizeVolume ?? this.normalizeVolume,
         canvas: canvas ?? this.canvas,
         vinyl: vinyl ?? this.vinyl,
         coverStyle: coverStyle ?? this.coverStyle,
@@ -85,6 +91,7 @@ class PlaybackSettings {
         'mobile_quality': mobileQuality.name,
         'offline_skip': offlineSkip,
         'autoplay_radio': autoplayRadio,
+        'normalize_volume': normalizeVolume,
         'canvas': canvas.name,
         'vinyl': vinyl,
         'cover_style': coverStyle.name,
@@ -99,6 +106,7 @@ class PlaybackSettings {
       mobileQuality: q(j['mobile_quality']),
       offlineSkip: j['offline_skip'] as bool? ?? true,
       autoplayRadio: j['autoplay_radio'] as bool? ?? true,
+      normalizeVolume: j['normalize_volume'] as bool? ?? true,
       canvas: CanvasMode.values.firstWhere(
         (e) => e.name == j['canvas'],
         orElse: () => CanvasMode.wifi,

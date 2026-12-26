@@ -336,7 +336,7 @@ class _RootShellState extends State<RootShell> {
           mixes: _mixes,
           onOpenNowPlaying: () => _openNowPlaying(context),
         ),
-      1 => ForYouView(
+      'Para ti' => ForYouView(
           ytmDao: widget.ytmDao,
           player: widget.playerController,
           downloads: widget.downloadController,
@@ -403,17 +403,13 @@ class _RootShellState extends State<RootShell> {
       children: [
         CupertinoTabScaffold(
           controller: _tabController,
-          tabBar: CupertinoTabBar(
+          tabBar: _FloatingTabBar(
             onTap: _onTabTapped,
             activeColor: AppleMusicTheme.accent,
             inactiveColor: AppleMusicTheme.labelSecondary(context),
-            backgroundColor: AppleMusicTheme.tabBarBg(context),
-            border: Border(
-              top: BorderSide(
-                color: AppleMusicTheme.separator(context),
-                width: 0.5,
-              ),
-            ),
+            backgroundColor:
+                AppleMusicTheme.tabBarBg(context).withValues(alpha: 0.92),
+            outline: AppleMusicTheme.separator(context),
             items: [
               for (final s in _sections)
                 BottomNavigationBarItem(icon: Icon(s.icon), label: s.label),
@@ -429,7 +425,7 @@ class _RootShellState extends State<RootShell> {
         Positioned(
           left: 0,
           right: 0,
-          bottom: 50 + bottomInset,
+          bottom: _FloatingTabBar.space + bottomInset,
           child: ListenableBuilder(
             listenable: widget.playerController,
             builder: (context, _) => MiniPlayer(
@@ -441,7 +437,7 @@ class _RootShellState extends State<RootShell> {
         // The video keeps playing in a corner while moving around the app.
         ?_videoMini(
           context,
-          bottomReserve: 50 + bottomInset,
+          bottomReserve: _FloatingTabBar.space + bottomInset,
           clearOfMusic: true,
         ),
         // Manual update downloading: small pill instead of a blocking dialog.
@@ -575,3 +571,81 @@ class _RootShellState extends State<RootShell> {
   }
 }
 
+
+/// Rounded tab bar that floats above the bottom edge of the screen.
+class _FloatingTabBar extends CupertinoTabBar {
+  static const double _barHeight = 60;
+  static const double _gap = 10;
+
+  /// Height taken from the bottom, without the system inset.
+  static const double space = _barHeight + _gap;
+
+  final Color outline;
+
+  const _FloatingTabBar({
+    super.key,
+    required super.items,
+    required this.outline,
+    super.onTap,
+    super.currentIndex,
+    super.backgroundColor,
+    super.activeColor,
+    super.inactiveColor,
+    super.iconSize = 26,
+    super.height = _barHeight,
+  }) : super(border: null);
+
+  @override
+  Size get preferredSize => Size.fromHeight(height + _gap);
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, _gap + inset),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: outline, width: 0.5),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          // The system inset is already outside the bar.
+          child: MediaQuery.removeViewPadding(
+            context: context,
+            removeBottom: true,
+            child: Builder(builder: super.build),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  CupertinoTabBar copyWith({
+    Key? key,
+    List<BottomNavigationBarItem>? items,
+    Color? backgroundColor,
+    Color? activeColor,
+    Color? inactiveColor,
+    double? iconSize,
+    double? height,
+    Border? border,
+    int? currentIndex,
+    ValueChanged<int>? onTap,
+  }) {
+    return _FloatingTabBar(
+      key: key ?? this.key,
+      items: items ?? this.items,
+      outline: outline,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      activeColor: activeColor ?? this.activeColor,
+      inactiveColor: inactiveColor ?? this.inactiveColor,
+      iconSize: iconSize ?? this.iconSize,
+      height: height ?? this.height,
+      currentIndex: currentIndex ?? this.currentIndex,
+      onTap: onTap ?? this.onTap,
+    );
+  }
+}
