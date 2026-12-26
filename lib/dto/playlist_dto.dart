@@ -15,6 +15,9 @@ class LocalPlaylistDto {
   /// Original cover of a downloaded playlist.
   final List<ThumbDto> thumbs;
 
+  /// Cover chosen by the user (base64 image); null = automatic.
+  final String? coverData;
+
   const LocalPlaylistDto({
     required this.id,
     required this.name,
@@ -23,6 +26,7 @@ class LocalPlaylistDto {
     required this.updatedAt,
     this.sourceId,
     this.thumbs = const [],
+    this.coverData,
   });
 
   static const String favoritesId = 'pl_favorites';
@@ -53,6 +57,8 @@ class LocalPlaylistDto {
     List<TrackDto>? tracks,
     DateTime? updatedAt,
     List<ThumbDto>? thumbs,
+    String? coverData,
+    bool clearCover = false,
   }) =>
       LocalPlaylistDto(
         id: id,
@@ -62,6 +68,7 @@ class LocalPlaylistDto {
         updatedAt: updatedAt ?? DateTime.now(),
         sourceId: sourceId,
         thumbs: thumbs ?? this.thumbs,
+        coverData: clearCover ? null : coverData ?? this.coverData,
       );
 
   factory LocalPlaylistDto.fromJson(Map<String, dynamic> json) =>
@@ -79,6 +86,7 @@ class LocalPlaylistDto {
         thumbs: (json['thumbs'] as List<dynamic>? ?? const [])
             .map((e) => ThumbDto.fromJson(e as Map<String, dynamic>))
             .toList(),
+        coverData: json['coverData'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -88,6 +96,7 @@ class LocalPlaylistDto {
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
         if (sourceId != null) 'sourceId': sourceId,
+        if (coverData != null) 'coverData': coverData,
         if (thumbs.isNotEmpty) 'thumbs': thumbs.map((t) => t.toJson()).toList(),
       };
 }

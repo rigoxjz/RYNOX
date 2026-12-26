@@ -74,6 +74,11 @@ class PlaylistController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setCover(String id, String? data) async {
+    await _dao.setCover(id, data);
+    notifyListeners();
+  }
+
   Future<void> deletePlaylist(String id) async {
     await _dao.deletePlaylist(id);
     notifyListeners();

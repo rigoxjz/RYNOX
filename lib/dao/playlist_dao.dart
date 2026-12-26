@@ -157,6 +157,16 @@ class PlaylistDao {
     await _save();
   }
 
+  /// Sets the user's cover; null goes back to the automatic one.
+  Future<void> setCover(String playlistId, String? data) async {
+    await init();
+    final idx = _playlists.indexWhere((p) => p.id == playlistId);
+    if (idx < 0) return;
+    _playlists[idx] =
+        _playlists[idx].copyWith(coverData: data, clearCover: data == null);
+    await _save();
+  }
+
   Future<void> deletePlaylist(String playlistId) async {
     await init();
     _playlists.removeWhere((p) => p.id == playlistId);

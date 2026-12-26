@@ -12,6 +12,7 @@ import 'widgets/artwork_image.dart';
 import 'widgets/playlist_artwork.dart';
 import 'widgets/track_context_menu.dart';
 import 'widgets/track_tile.dart';
+import 'widgets/playlist_cover.dart';
 
 /// Detail page for a local profile-scoped custom playlist with List/Grid toggle
 /// and Apple-style right-to-left swipe actions (Subir / Bajar / Eliminar).
@@ -63,8 +64,6 @@ class _LocalPlaylistViewState extends State<LocalPlaylistView> {
           );
         }
 
-        final coverThumbs = pl.coverThumbs;
-
         return CupertinoPageScaffold(
           navigationBar: CupertinoNavigationBar(
             middle: Text(pl.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -95,23 +94,29 @@ class _LocalPlaylistViewState extends State<LocalPlaylistView> {
                             ),
                           ],
                         ),
-                        child: pl.isFavorites
-                            ? const FavoritesCover(size: 200, borderRadius: 14)
-                            : coverThumbs.isNotEmpty
-                            ? ArtworkImage(
-                                thumbs: coverThumbs,
-                                size: 200,
-                                borderRadius: 14,
-                                cdnPx: 800,
-                              )
-                            : Center(
-                                child: Icon(
-                                  CupertinoIcons.music_note_list,
-                                  size: 64,
-                                  color: AppleMusicTheme.accent,
+                        child: GestureDetector(
+                          onTap: pl.isFavorites
+                              ? null
+                              : () => pickPlaylistCover(
+                                  widget.playlists,
+                                  widget.playlistId,
                                 ),
-                              ),
+                          child: PlaylistArtwork(
+                            playlist: pl,
+                            size: 200,
+                            borderRadius: 14,
+                            cdnPx: 800,
+                          ),
+                        ),
                       ),
+                      if (!pl.isFavorites)
+                        CupertinoButton(
+                          onPressed: () => pickPlaylistCover(
+                            widget.playlists,
+                            widget.playlistId,
+                          ),
+                          child: const Text('Cambiar portada'),
+                        ),
                       SizedBox(height: 16),
                       Text(
                         pl.name,

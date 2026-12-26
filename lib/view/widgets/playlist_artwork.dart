@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/cupertino.dart';
 
 import '../../app/apple_music_theme.dart';
@@ -51,6 +54,8 @@ class FavoritesCover extends StatelessWidget {
 /// Square cover of a local playlist: Favoritos' own cover, the playlist's
 /// artwork, or a placeholder when it has no songs.
 class PlaylistArtwork extends StatelessWidget {
+  static final Map<String, Uint8List> _decoded = {};
+
   final LocalPlaylistDto playlist;
   final double size;
   final double borderRadius;
@@ -68,6 +73,19 @@ class PlaylistArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     if (playlist.isFavorites) {
       return FavoritesCover(size: size, borderRadius: borderRadius);
+    }
+    final custom = playlist.coverData;
+    if (custom != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Image.memory(
+          _decoded.putIfAbsent(custom, () => base64Decode(custom)),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+        ),
+      );
     }
     final thumbs = playlist.coverThumbs;
     if (thumbs.isNotEmpty) {

@@ -9,6 +9,7 @@ import '../../dto/download_dto.dart';
 import '../../dto/playlist_dto.dart';
 import 'artwork_image.dart';
 import 'playlist_artwork.dart';
+import 'playlist_cover.dart';
 
 // Spotify-style long press on a Library playlist or album: a sheet with its
 // cover and quick actions, and deleting it together with its downloaded
@@ -56,6 +57,17 @@ Future<void> showPlaylistActions(
           label: 'Renombrar',
           onTap: () => _renamePlaylist(context, pl, playlists),
         ),
+        _SheetAction(
+          icon: CupertinoIcons.photo,
+          label: 'Cambiar portada',
+          onTap: () => pickPlaylistCover(playlists, pl.id),
+        ),
+        if (pl.coverData != null)
+          _SheetAction(
+            icon: CupertinoIcons.arrow_uturn_left,
+            label: 'Quitar portada',
+            onTap: () => playlists.setCover(pl.id, null),
+          ),
         _SheetAction(
           icon: CupertinoIcons.trash,
           label: 'Eliminar playlist',

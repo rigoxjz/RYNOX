@@ -34,6 +34,7 @@ import 'widgets/playlist_artwork.dart';
 import 'widgets/profile_switcher_sheet.dart';
 import 'widgets/track_context_menu.dart';
 import 'widgets/ry_icon.dart';
+import 'widgets/continue_card.dart';
 
 /// "Olimpo" Home: a personal greeting in editorial serif type, a swipeable
 /// stage (what's playing on a spinning record, a mix made for you, big
@@ -309,10 +310,24 @@ class _HomeViewState extends State<HomeView>
                         child: HomeQuickAccess(items: quick),
                       ),
                     ),
-                  if (stage.isNotEmpty)
+                  if (stage.firstOrNull case final NowPlayingStageItem now)
+                    SliverToBoxAdapter(
+                      child: ContinueCard(
+                        track: now.track,
+                        localCoverPath: now.localCoverPath,
+                        player: widget.player,
+                        downloads: widget.downloads,
+                        recent: widget.history.recentTracks(limit: 15),
+                        onOpenNowPlaying: widget.onOpenNowPlaying,
+                      ),
+                    ),
+                  if (stage.any((s) => s is! NowPlayingStageItem))
                     SliverToBoxAdapter(
                       child: HomeStage(
-                        items: stage,
+                        items: [
+                          for (final s in stage)
+                            if (s is! NowPlayingStageItem) s,
+                        ],
                         player: widget.player,
                         spin: _spin,
                         onOpenCard: (c) => _openCard(context, c),

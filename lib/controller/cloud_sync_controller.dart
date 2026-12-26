@@ -422,6 +422,7 @@ class CloudSyncController extends ChangeNotifier {
           updatedAt: newer.updatedAt,
           sourceId: l.sourceId ?? r.sourceId,
           thumbs: l.thumbs.isNotEmpty ? l.thumbs : r.thumbs,
+          coverData: newer.coverData,
         ),
       );
     }
