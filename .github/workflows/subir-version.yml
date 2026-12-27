@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión nueva (ej. 1.0.9). Vacío = sube 1 el último número'
+        description: '1.0.9'
         required: false
 
 permissions:
