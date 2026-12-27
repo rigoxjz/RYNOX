@@ -1,19 +1,50 @@
 name: Publicar release (APK firmado)
 
-# Se ejecuta al subir un tag como v1.0.6. El tag debe coincidir con
-# `version:` de pubspec.yaml (sin el +build). Rynox lee esta release para
-# actualizarse solo.
+# Se ejecuta solo al guardar en main una versión nueva en pubspec.yaml
+# (crea el tag y la release). También sigue funcionando al subir un tag.
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths: ['pubspec.yaml']
     tags: ['v*']
 
 permissions:
   contents: write
 
+concurrency:
+  group: publicar-${{ github.ref }}
+
 jobs:
-  release:
+  revisar:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      nueva: ${{ steps.v.outputs.nueva }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1 | tr -d '\r')"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME != pubspec v$V"; exit 1; }
+          fi
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          # Si pubspec cambió pero la versión ya está publicada, no hace nada.
+          if [ "$GITHUB_REF_TYPE" != "tag" ] && gh release view "v$V" >/dev/null 2>&1; then
+            echo "nueva=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "nueva=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: revisar
+    if: needs.revisar.outputs.nueva == 'true'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.revisar.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,11 +58,8 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Verificar que el tag coincide con pubspec.yaml
-        run: |
-          V="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
-          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != pubspec v$V"; exit 1; }
-          echo "VERSION=$V" >> "$GITHUB_ENV"
+      - name: Leer la versión
+        run: echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
       - name: Preparar llave de firma
         env:
@@ -70,10 +98,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Si la release ya existe (creada a mano en la web), solo sube el APK.
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* \
-              --title "Rynox $GITHUB_REF_NAME" \
-              --generate-notes
+            gh release create "$TAG" dist/* \
+              --title "Rynox $TAG" \
+              --generate-notes --target "$GITHUB_SHA"
           fi
