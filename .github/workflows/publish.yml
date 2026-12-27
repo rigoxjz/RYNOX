@@ -4,6 +4,7 @@ name: Publicar release (APK firmado)
 # `version:` de pubspec.yaml (sin el +build). Rynox lee esta release para
 # actualizarse solo.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
