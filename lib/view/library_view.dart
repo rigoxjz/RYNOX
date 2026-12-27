@@ -34,6 +34,7 @@ import 'widgets/profile_switcher_sheet.dart';
 import 'widgets/track_context_menu.dart';
 import 'widgets/track_tile.dart';
 import 'widgets/ry_icon.dart';
+import 'collab_view.dart';
 
 /// What the Library shows, worked out once per build from downloads and
 /// playlists of the active profile.
@@ -273,6 +274,18 @@ class _LibraryViewState extends State<LibraryView> {
                         onTap: () => _push(context, LocalMusicView(
                               player: player,
                               downloads: downloads,
+                            )),
+                      ),
+                      _LibraryTile(
+                        icon: 'users-three',
+                        color: const Color(0xFF5E5CE6),
+                        title: 'Colaborativas',
+                        subtitle: 'Con tus amigos',
+                        onTap: () => _push(context, CollabListView(
+                              player: player,
+                              ytmDao: widget.ytmDao,
+                              userName: profiles.activeProfile.name,
+                              localPlaylists: data.playlists,
                             )),
                       ),
                       ];
